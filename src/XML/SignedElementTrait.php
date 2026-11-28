@@ -103,30 +103,42 @@ trait SignedElementTrait
         }
 
         $id = $this->getId();
-        $uri = $reference->getURI();
+        $uriValue = $reference->getURI()?->getValue() ?? '';
 
-        if (empty($uri) || $uri->getValue() === '#xpointer(/)') { // same-document reference
+        // Same-document only: empty, or '#' + non-empty fragment (no external URIs)
+        if ($uriValue !== '' && !str_starts_with($uriValue, '#')) {
+            throw new ReferenceValidationFailedException(
+                'Only same-document Reference URIs are supported.',
+            );
+        }
+
+        if ($uriValue === '' || $uriValue === '#xpointer(/)') { // same-document reference
             Assert::true(
                 $xml->isSameNode($xml->ownerDocument->documentElement),
                 'Cannot use document reference when element is not the root of the document.',
                 ReferenceValidationFailedException::class,
             );
-        } else { // short-name or scheme-based xpointer
-            Assert::notEmpty(
-                $id,
-                'Reference points to an element, but given element does not have an ID.',
-                ReferenceValidationFailedException::class,
-            );
-            Assert::oneOf(
-                $uri->getValue(),
-                [
-                    '#' . $id->getValue(),
-                    '#xpointer(id(' . $id->getValue() . '))',
-                ],
-                'Reference does not point to given element.',
-                ReferenceValidationFailedException::class,
-            );
+            return;
         }
+
+        // Fragment must match this element's Id exactly
+        Assert::notEmpty(
+            $id,
+            'Reference points to an element, but given element does not have an ID.',
+            ReferenceValidationFailedException::class,
+        );
+
+        $fragment = substr($uriValue, 1); // after '#'
+        $allowed = [
+            $id->getValue(),
+            'xpointer(id(\'' . $id->getValue() . '\'))',
+        ];
+        Assert::oneOf(
+            $fragment,
+            $allowed,
+            'Reference does not point to given element.',
+            ReferenceValidationFailedException::class,
+        );
     }
 
 
