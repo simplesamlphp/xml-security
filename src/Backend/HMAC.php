@@ -8,6 +8,7 @@ use SimpleSAML\Assert\Assert;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
+use SimpleSAML\XMLSecurity\Key\SymmetricKey;
 
 use function hash_equals;
 use function hash_hmac;
@@ -64,6 +65,9 @@ final class HMAC implements SignatureBackend
         KeyInterface $key,
         string $plaintext,
     ): string {
+        if (!$key instanceof SymmetricKey) {
+            throw new InvalidArgumentException('HMAC requires a SymmetricKey.');
+        }
         return hash_hmac($this->digest, $plaintext, $key->getMaterial(), true);
     }
 
