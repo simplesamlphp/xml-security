@@ -97,6 +97,12 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             return $ciphertext;
         }
 
+        if ($key->getLength() < $this->keysize) {
+            throw new InvalidArgumentException(
+                sprintf('Symmetric key too short for cipher (need %d bytes).', $this->keysize),
+            );
+        }
+
         // symmetric encryption
         $ivlen = openssl_cipher_iv_length($this->cipher);
         $iv = Random::generateRandomBytes($ivlen);
@@ -151,6 +157,10 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
                 throw new OpenSSLException('Cannot decrypt data');
             }
             return $plaintext;
+        }
+
+        if ($key->getLength() < $this->keysize) {
+            throw new OpenSSLException('Cannot decrypt data');
         }
 
         // symmetric encryption

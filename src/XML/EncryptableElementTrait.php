@@ -10,6 +10,7 @@ use SimpleSAML\XMLSecurity\Alg\Encryption\EncryptionAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Alg\Encryption\EncryptionAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Backend\EncryptionBackend;
 use SimpleSAML\XMLSecurity\Constants as C;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Key\SymmetricKey;
 use SimpleSAML\XMLSecurity\XML\ds\KeyInfo;
 use SimpleSAML\XMLSecurity\XML\xenc\CipherData;
@@ -27,13 +28,6 @@ use SimpleSAML\XMLSecurity\XML\xenc\EncryptionMethod;
  */
 trait EncryptableElementTrait
 {
-    /**
-     * The length of the session key to use when encrypting.
-     *
-     * Override to change it if desired.
-     */
-    protected int $sessionKeyLen = 16;
-
     /**
      * The identifier of the block cipher to use to encrypt this object.
      *
@@ -57,7 +51,8 @@ trait EncryptableElementTrait
         $keyInfo = null;
         if (in_array($encryptor->getAlgorithmId(), C::$KEY_TRANSPORT_ALGORITHMS)) {
             // the encryptor uses a key transport algorithm, use that to generate a session key
-            $sessionKey = SymmetricKey::generate($this->sessionKeyLen);
+            $sessionKeyLen = $this->getSessionKeyLengthForCipher($this->blockCipherAlgId);
+            $sessionKey = SymmetricKey::generate($sessionKeyLen);
 
             $encryptedKey = EncryptedKey::fromKey(
                 $sessionKey,
@@ -97,6 +92,23 @@ trait EncryptableElementTrait
             ),
             $keyInfo,
         );
+    }
+
+
+    /**
+     * @return positive-int
+     */
+    private function getSessionKeyLengthForCipher(string $algId): int
+    {
+        return match ($algId) {
+            C::BLOCK_ENC_3DES => 24,
+            C::BLOCK_ENC_AES128, C::BLOCK_ENC_AES128_GCM => 16,
+            C::BLOCK_ENC_AES192, C::BLOCK_ENC_AES192_GCM => 24,
+            C::BLOCK_ENC_AES256, C::BLOCK_ENC_AES256_GCM => 32,
+            default => throw new InvalidArgumentException(
+                'Unsupported block cipher for session key: ' . $algId,
+            ),
+        };
     }
 
 
