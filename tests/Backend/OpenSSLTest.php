@@ -56,7 +56,9 @@ final class OpenSSLTest extends TestCase
         self::$pubKey = PublicKey::fromFile(
             'file://' . dirname(__FILE__, 3) . '/resources/keys/pubkey.pem',
         );
-        self::$sharedKey = new SymmetricKey(hex2bin('54c98b0ea7d98186c27a6c0c6f35ee1a'));
+        self::$sharedKey = new SymmetricKey(
+            hex2bin('513066d0341dd914e9a672c9a38956cc1200fb3e15121dec9ab3501cbaef704c'),
+        );
         self::$backend = new OpenSSL();
         self::$backend->setDigestAlg(C::DIGEST_SHA256);
         self::$backend->setCipher(C::BLOCK_ENC_AES256_GCM);
@@ -127,7 +129,7 @@ final class OpenSSLTest extends TestCase
             'Plaintext',
             self::$backend->decrypt(
                 self::$sharedKey,
-                hex2bin('9faa2195bd89d2b8b3721f4fea39e904250096ad2bcd66cf77f8423af83d18ba'),
+                hex2bin('458b069eab4ce1796b11470d6115a733bc6139bbdf20fd4e3a2e28e698f5f7e6'),
             ),
         );
 

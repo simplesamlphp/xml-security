@@ -56,7 +56,7 @@ class EncryptedCustomTest extends TestCase
     {
         // instantiate
         $customSigned = CustomSignable::fromXML($this->signableDocument);
-        $sharedKey = SymmetricKey::generate(16);
+        $sharedKey = SymmetricKey::generate(32);
 
         // encrypt
         $factory = new EncryptionAlgorithmFactory();

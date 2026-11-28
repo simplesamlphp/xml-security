@@ -97,6 +97,12 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             return $ciphertext;
         }
 
+        if ($key->getLength() < $this->keysize) {
+            throw new InvalidArgumentException(
+                sprintf('Symmetric key too short for cipher (need %d bytes).', $this->keysize),
+            );
+        }
+
         // symmetric encryption
         $ivlen = openssl_cipher_iv_length($this->cipher);
         $iv = Random::generateRandomBytes($ivlen);
@@ -153,6 +159,10 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             return $plaintext;
         }
 
+        if ($key->getLength() < $this->keysize) {
+            throw new OpenSSLException('Cannot decrypt data');
+        }
+
         // symmetric encryption
         $ivlen = openssl_cipher_iv_length($this->cipher);
         $iv = substr($ciphertext, 0, $ivlen);
@@ -163,7 +173,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
         if ($this->useAuthTag) { // configure GCM mode
             $authTag = substr($ciphertext, - self::AUTH_TAG_LEN);
             if (strlen($authTag) !== self::AUTH_TAG_LEN) {
-                throw new RuntimeException('Authentication tag length is invalid');
+                throw new RuntimeException('Cannot decrypt data');
             }
             $ciphertext = substr($ciphertext, 0, - self::AUTH_TAG_LEN);
             $options = OPENSSL_RAW_DATA;
@@ -204,6 +214,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
         if (!openssl_sign($plaintext, $signature, $key->getMaterial(), $this->digest, $this->sig_padding)) {
             throw new OpenSSLException('Cannot sign data');
         }
+
         return $signature;
     }
 
@@ -308,6 +319,12 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
     public function setSignaturePadding(string $algId): void
     {
         $padding = match ($algId) {
+            C::SIG_ECDSA_SHA1 => 0,
+            C::SIG_ECDSA_SHA224 => 0,
+            C::SIG_ECDSA_SHA256 => 0,
+            C::SIG_ECDSA_SHA384 => 0,
+            C::SIG_ECDSA_SHA512 => 0,
+
             C::SIG_RSA_PSS_SHA1 => OPENSSL_PKCS1_PSS_PADDING,
             C::SIG_RSA_PSS_SHA224 => OPENSSL_PKCS1_PSS_PADDING,
             C::SIG_RSA_PSS_SHA256 => OPENSSL_PKCS1_PSS_PADDING,
