@@ -97,6 +97,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             return $ciphertext;
         }
 
+        /** @var \SimpleSAML\XMLSecurity\Key\SymmetricKey $key */
         if ($key->getLength() < $this->keysize) {
             throw new InvalidArgumentException(
                 sprintf('Symmetric key too short for cipher (need %d bytes).', $this->keysize),
@@ -159,6 +160,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             return $plaintext;
         }
 
+        /** @var \SimpleSAML\XMLSecurity\Key\SymmetricKey $key */
         if ($key->getLength() < $this->keysize) {
             throw new OpenSSLException('Cannot decrypt data');
         }
