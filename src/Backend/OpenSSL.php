@@ -173,7 +173,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
         if ($this->useAuthTag) { // configure GCM mode
             $authTag = substr($ciphertext, - self::AUTH_TAG_LEN);
             if (strlen($authTag) !== self::AUTH_TAG_LEN) {
-                throw new RuntimeException('Authentication tag length is invalid');
+                throw new RuntimeException('Cannot decrypt data');
             }
             $ciphertext = substr($ciphertext, 0, - self::AUTH_TAG_LEN);
             $options = OPENSSL_RAW_DATA;
