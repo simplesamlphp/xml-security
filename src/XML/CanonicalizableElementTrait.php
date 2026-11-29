@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SimpleSAML\XMLSecurity\XML;
 
 use Dom;
+use Error;
 use SimpleSAML\XMLSecurity\Assert\Assert;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\CanonicalizationFailedException;
@@ -80,7 +81,12 @@ trait CanonicalizableElementTrait
             }
         }
 
-        $ret = $element->C14N($exclusive, $withComments, $xpaths, $prefixes);
+        try {
+            $ret = $element->C14N($exclusive, $withComments, $xpaths, $prefixes);
+        } catch (Error $e) {
+            $ret = $element->C14N($exclusive, $withComments, $xpaths, $prefixes);
+        }
+
         if ($ret === false) {
             // GHSA-h25p-2wxc-6584
             throw new CanonicalizationFailedException();
