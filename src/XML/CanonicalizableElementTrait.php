@@ -82,7 +82,7 @@ trait CanonicalizableElementTrait
         }
 
         try {
-            $ret = $node->C14N($exclusive, $withComments, $arXPath, $prefixList);
+            $ret = $element->C14N($exclusive, $withComments, $xpaths, $prefixes);
         } catch (Error $e) {
             $ret = $element->C14N($exclusive, $withComments, $xpaths, $prefixes);
         }

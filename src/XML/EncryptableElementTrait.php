@@ -98,7 +98,7 @@ trait EncryptableElementTrait
     /**
      * @return positive-int
      */
-    private function getSessionKeyLengthForCipher(string $algId): int
+    protected function getSessionKeyLengthForCipher(string $algId): int
     {
         return match ($algId) {
             C::BLOCK_ENC_3DES => 24,
