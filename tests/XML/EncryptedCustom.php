@@ -37,7 +37,7 @@ final class EncryptedCustom extends AbstractElement implements EncryptedElementI
     }
 
 
-    public const string NS = 'urn:ssp:custom';
+    public const string NS = 'urn:x-simplesamlphp:namespace';
 
     public const string NS_PREFIX = 'ssp';
 

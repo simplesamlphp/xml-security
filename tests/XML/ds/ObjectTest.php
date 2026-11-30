@@ -55,7 +55,7 @@ final class ObjectTest extends TestCase
             [
                 new Chunk(
                     DOMDocumentFactory::fromString(sprintf(
-                        '<ssp:data xmlns:ssp="urn:ssp:custom">%s</ssp:data>',
+                        '<ssp:data xmlns:ssp="urn:x-simplesamlphp:namespace">%s</ssp:data>',
                         $img,
                     ))->documentElement,
                 ),
