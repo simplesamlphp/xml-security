@@ -12,14 +12,14 @@
     "homepage": "https://github.com/simplesamlphp/xml-security",
     "authors": [
         {
-            "name": "Jaime Perez Crespo",
-            "email": "jaime.perez@uninett.no",
-            "role": "Maintainer"
+            "name": "Jaime Pérez Crespo",
+            "role": "Former developer"
         },
         {
             "name": "Tim van Dijen",
             "email": "tvdijen@gmail.com",
-            "role": "Maintainer"
+            "homepage": "https://www.buymeacoffee.com/tvdijen",
+            "role": "Main developer"
         }
     ],
     "autoload": {
