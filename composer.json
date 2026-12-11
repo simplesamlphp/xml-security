@@ -47,7 +47,7 @@
         "psr/http-client": "^1.0",
         "psr/http-factory": "^1.0",
         "simplesamlphp/assert": "^3.0",
-        "simplesamlphp/xml-common": "^3.2"
+        "simplesamlphp/xml-common": "^3.3"
     },
     "require-dev": {
         "phpunit/phpunit": "^13.3",

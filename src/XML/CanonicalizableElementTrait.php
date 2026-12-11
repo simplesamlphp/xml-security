@@ -50,6 +50,8 @@ trait CanonicalizableElementTrait
         ?array $xpaths = null,
         ?array $prefixes = null,
     ): string {
+        Assert::assertSafeXML($element);
+
         $withComments = match ($c14nMethod) {
             C::C14N_EXCLUSIVE_WITH_COMMENTS, C::C14N_INCLUSIVE_WITH_COMMENTS => true,
             default => false,
