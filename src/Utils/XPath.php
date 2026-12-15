@@ -29,7 +29,10 @@ class XPath extends XPathUtils
         $xp = parent::getXPath($node, $autoregister);
 
         $xp->registerNamespace('ds', C::NS_XDSIG);
+        $xp->registerNamespace('dsig11', C::NS_XDSIG11);
         $xp->registerNamespace('xenc', C::NS_XENC);
+        $xp->registerNamespace('xenc11', C::NS_XENC11);
+        $xp->registerNamespace('ec', C::C14N_EXCLUSIVE_WITHOUT_COMMENTS);
 
         return $xp;
     }
