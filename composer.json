@@ -39,7 +39,6 @@
         "ext-dom": "*",
         "ext-filter": "*",
         "ext-hash": "*",
-        "ext-mbstring": "*",
         "ext-openssl": "*",
         "ext-pcre": "*",
         "ext-spl": "*",
