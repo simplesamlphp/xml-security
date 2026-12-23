@@ -15,7 +15,6 @@ use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Utils\Random;
 
 use function chr;
-use function mb_strlen;
 use function openssl_cipher_iv_length;
 use function openssl_cipher_key_length;
 use function openssl_decrypt;
@@ -370,7 +369,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
             throw new RuntimeException('Block size higher than 256 not allowed');
         }
 
-        $padchr = $this->blocksize - (mb_strlen($plaintext) % $this->blocksize);
+        $padchr = $this->blocksize - (strlen($plaintext) % $this->blocksize);
         $pattern = chr($padchr);
         return $plaintext . str_repeat($pattern, $padchr);
     }
@@ -386,7 +385,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
      */
     public function unpad(string $plaintext): string
     {
-        $len = mb_strlen($plaintext);
+        $len = strlen($plaintext);
         if ($len === 0) {
             /*
              * Use a single, generic error for every decryption failure. Do not
