@@ -416,4 +416,80 @@ final class OpenSSLTest extends TestCase
         $this->expectException(RuntimeException::class);
         $backend->setOAEPParams(null, null);
     }
+
+
+    /**
+     * Test ISO 10126 pad/unpad with multibyte UTF-8 plaintext.
+     *
+     * Character count and byte length differ; padding must use strlen(), not mb_strlen().
+     * Regression test for GHSA-834c-vc3f-5wp4.
+     */
+    public function testPadUnpadMultibyte(): void
+    {
+        // "café" = 4 Unicode chars, 5 bytes (é is U+00E9 → 2 UTF-8 bytes)
+        $plaintext = "café";
+        $this->assertSame(4, mb_strlen($plaintext, 'UTF-8'));
+        $this->assertSame(5, strlen($plaintext));
+
+        // Ensure a CBC cipher is selected so blocksize is set
+        self::$backend->setCipher(C::BLOCK_ENC_AES128);
+
+        $padded = self::$backend->pad($plaintext);
+        // AES block size 16 → pad length = 16 - (5 % 16) = 11
+        $this->assertSame(16, strlen($padded));
+        $this->assertSame($plaintext, self::$backend->unpad($padded));
+
+        // Longer multibyte string that is not a multiple of the block size in bytes
+        // but would be if measured in characters (would break under mb_strlen)
+        $plaintext2 = str_repeat('あ', 7); // 7 chars × 3 bytes = 21 bytes
+        $this->assertSame(7, mb_strlen($plaintext2, 'UTF-8'));
+        $this->assertSame(21, strlen($plaintext2));
+
+        $padded2 = self::$backend->pad($plaintext2);
+        $this->assertSame(0, strlen($padded2) % 16);
+        $this->assertSame($plaintext2, self::$backend->unpad($padded2));
+    }
+
+
+    /**
+     * Test CBC encrypt/decrypt round-trip with non-ASCII plaintext.
+     *
+     * Before the fix, encryption always failed for multibyte content because
+     * the padded length was not a multiple of the block size.
+     * Regression test for GHSA-834c-vc3f-5wp4.
+     */
+    public function testSymmetricCBCEncryptionWithMultibytePlaintext(): void
+    {
+        $plaintexts = [
+            'café',
+            'Naïve résumé',
+            str_repeat('日本語', 5),          // 15 chars, 45 bytes
+            "emoji 🔐 and more text",
+            // lengths that used to fail intermittently on decrypt for peer ciphertexts
+            str_repeat('ø', 1),
+            str_repeat('ø', 15),
+            str_repeat('ø', 16),
+            str_repeat('ø', 17),
+        ];
+
+        $ciphers = [
+            C::BLOCK_ENC_AES128,
+            C::BLOCK_ENC_AES192,
+            C::BLOCK_ENC_AES256,
+            C::BLOCK_ENC_3DES,
+        ];
+
+        foreach ($ciphers as $cipher) {
+            self::$backend->setCipher($cipher);
+            foreach ($plaintexts as $plaintext) {
+                $ciphertext = self::$backend->encrypt(self::$sharedKey, $plaintext);
+                $this->assertNotEmpty($ciphertext);
+                $this->assertSame(
+                    $plaintext,
+                    self::$backend->decrypt(self::$sharedKey, $ciphertext),
+                    sprintf('Round-trip failed for cipher %s with plaintext %s', $cipher, bin2hex($plaintext)),
+                );
+            }
+        }
+    }
 }
