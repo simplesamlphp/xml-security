@@ -7,6 +7,8 @@ namespace SimpleSAML\XMLSecurity\Backend\PrivateKeyAgent;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 
+use function sprintf;
+
 /**
  * Internal mapping tables between XMLSec algorithm URIs and PKA agent algorithm identifiers.
  *

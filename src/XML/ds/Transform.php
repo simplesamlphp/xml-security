@@ -41,10 +41,11 @@ class Transform extends AbstractDsElement implements SchemaValidatableElementInt
         protected ?InclusiveNamespaces $inclusiveNamespaces = null,
     ) {
         if ($xpath !== null) {
+            $uri = XPATH_C::XPATH10_URI;
             Assert::nullOrEq(
                 $algorithm->getValue(),
                 XPATH_C::XPATH10_URI,
-                sprintf('Transform algorithm "%s" required if XPath provided.', XPATH_C::XPATH10_URI),
+                'Transform algorithm "{$uri}" required if XPath provided.',
             );
         }
 
@@ -55,11 +56,8 @@ class Transform extends AbstractDsElement implements SchemaValidatableElementInt
                     C::C14N_INCLUSIVE_WITH_COMMENTS,
                     C::C14N_EXCLUSIVE_WITHOUT_COMMENTS,
                 ],
-                sprintf(
-                    'Transform algorithm "%s" or "%s" required if InclusiveNamespaces provided.',
-                    C::C14N_EXCLUSIVE_WITH_COMMENTS,
-                    C::C14N_EXCLUSIVE_WITHOUT_COMMENTS,
-                ),
+                'Transform algorithm "' . C::C14N_EXCLUSIVE_WITH_COMMENTS . '" or "'
+                . C::C14N_EXCLUSIVE_WITHOUT_COMMENTS . '" required if InclusiveNamespaces provided.',
             );
         }
     }

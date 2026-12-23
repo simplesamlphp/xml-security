@@ -6,12 +6,12 @@ namespace SimpleSAML\XMLSecurity\XML\ds;
 
 use Dom;
 use SimpleSAML\XML\ExtendableElementTrait;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SerializableElementInterface;
 use SimpleSAML\XMLSchema\Exception\SchemaViolationException;
 use SimpleSAML\XMLSchema\Type\IDValue;
 use SimpleSAML\XMLSchema\XML\Constants\NS;
 use SimpleSAML\XMLSecurity\Assert\Assert;
-use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\XML\dsig11\AbstractDsig11Element;
 use SimpleSAML\XMLSecurity\XML\dsig11\DEREncodedKeyValue;
@@ -51,16 +51,14 @@ abstract class AbstractKeyInfoType extends AbstractDsElement
         protected array $info,
         protected ?IDValue $Id = null,
     ) {
+        $prefix = static::getNamespacePrefix();
+        $localName = static::getLocalName();
         Assert::notEmpty(
             $info,
-            sprintf(
-                '%s:%s cannot be empty',
-                static::getNamespacePrefix(),
-                static::getLocalName(),
-            ),
+            $prefix . ':' . $localName . ' cannot be empty',
             InvalidArgumentException::class,
         );
-        Assert::maxCount($info, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($info, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf(
             $info,
             SerializableElementInterface::class,

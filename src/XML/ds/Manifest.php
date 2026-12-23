@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SimpleSAML\XMLSecurity\XML\ds;
 
 use Dom;
-use SimpleSAML\XML\Constants as C;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
@@ -35,7 +35,7 @@ final class Manifest extends AbstractDsElement implements SchemaValidatableEleme
         protected array $references,
         protected ?IDValue $Id = null,
     ) {
-        Assert::maxCount($references, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($references, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf($references, Reference::class);
     }
 

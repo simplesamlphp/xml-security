@@ -6,7 +6,7 @@ namespace SimpleSAML\XMLSecurity\XML\ds;
 
 use Dom;
 use SimpleSAML\Assert\Assert;
-use SimpleSAML\XML\Constants as C;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
@@ -30,7 +30,7 @@ final class Transforms extends AbstractDsElement implements SchemaValidatableEle
     public function __construct(
         protected array $transform,
     ) {
-        Assert::maxCount($transform, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($transform, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf($transform, Transform::class, InvalidArgumentException::class);
     }
 

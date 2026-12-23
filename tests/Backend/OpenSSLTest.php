@@ -428,7 +428,9 @@ final class OpenSSLTest extends TestCase
     {
         // "café" = 4 Unicode chars, 5 bytes (é is U+00E9 → 2 UTF-8 bytes)
         $plaintext = "café";
+        /** @phpstan-ignore method.alreadyNarrowedType */
         $this->assertSame(4, mb_strlen($plaintext, 'UTF-8'));
+        /** @phpstan-ignore method.alreadyNarrowedType */
         $this->assertSame(5, strlen($plaintext));
 
         // Ensure a CBC cipher is selected so blocksize is set
@@ -442,7 +444,9 @@ final class OpenSSLTest extends TestCase
         // Longer multibyte string that is not a multiple of the block size in bytes
         // but would be if measured in characters (would break under mb_strlen)
         $plaintext2 = str_repeat('あ', 7); // 7 chars × 3 bytes = 21 bytes
+        /** @phpstan-ignore method.alreadyNarrowedType */
         $this->assertSame(7, mb_strlen($plaintext2, 'UTF-8'));
+        /** @phpstan-ignore method.alreadyNarrowedType */
         $this->assertSame(21, strlen($plaintext2));
 
         $padded2 = self::$backend->pad($plaintext2);

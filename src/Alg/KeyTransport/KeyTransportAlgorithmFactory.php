@@ -13,7 +13,6 @@ use SimpleSAML\XMLSecurity\Key\KeyInterface;
 
 use function array_key_exists;
 use function get_debug_type;
-use function sprintf;
 
 /**
  * Factory class to create and configure key transport algorithms.
@@ -108,20 +107,17 @@ class KeyTransportAlgorithmFactory
         Assert::notInArray(
             $algId,
             $this->blacklist,
-            sprintf('Blacklisted algorithm: \'%s\'.', $algId),
+            "Blacklisted algorithm: {$algId}.",
             BlacklistedAlgorithmException::class,
         );
 
         if (array_key_exists($algId, self::$closureMap)) {
             $instance = (self::$closureMap[$algId])($key, $algId);
             if (!($instance instanceof KeyTransportAlgorithmInterface)) {
+                $type = get_debug_type($instance);
+                $selfns = KeyTransportAlgorithmInterface::class;
                 throw new RuntimeException(
-                    sprintf(
-                        'Registered factory for \'%s\' returned %s instead of %s.',
-                        $algId,
-                        get_debug_type($instance),
-                        KeyTransportAlgorithmInterface::class,
-                    ),
+                    "Registered factory for '{$algId}' returned {$algId} instead of {$selfns}.",
                 );
             }
             return $instance;
@@ -130,7 +126,7 @@ class KeyTransportAlgorithmFactory
         Assert::keyExists(
             self::$cache,
             $algId,
-            sprintf('Unknown or unsupported algorithm: \'%s\'.', $algId),
+            "Unknown or unsupported algorithm: {$algId}.",
             UnsupportedAlgorithmException::class,
         );
 
@@ -145,14 +141,11 @@ class KeyTransportAlgorithmFactory
      */
     public static function registerAlgorithm(string $className): void
     {
+        $selfns = KeyTransportAlgorithmInterface::class;
         Assert::implementsInterface(
             $className,
             KeyTransportAlgorithmInterface::class,
-            sprintf(
-                'Cannot register algorithm "%s", must implement %s.',
-                $className,
-                KeyTransportAlgorithmInterface::class,
-            ),
+            "Cannot register algorithm '{$className}', must implement {$selfns}.",
         );
 
         foreach ($className::getSupportedAlgorithms() as $algId) {

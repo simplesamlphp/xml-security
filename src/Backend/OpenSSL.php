@@ -22,6 +22,7 @@ use function openssl_encrypt;
 use function openssl_sign;
 use function openssl_verify;
 use function ord;
+use function sprintf;
 use function str_repeat;
 use function strlen;
 use function substr;

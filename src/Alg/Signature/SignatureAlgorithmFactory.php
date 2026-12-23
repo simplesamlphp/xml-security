@@ -115,7 +115,7 @@ final class SignatureAlgorithmFactory
         Assert::notInArray(
             $algId,
             $this->blacklist,
-            sprintf('Blacklisted algorithm: \'%s\'.', $algId),
+            "Blacklisted algorithm: {$algId}.",
             BlacklistedAlgorithmException::class,
         );
 
@@ -137,7 +137,7 @@ final class SignatureAlgorithmFactory
         Assert::keyExists(
             self::$cache,
             $algId,
-            sprintf('Unknown or unsupported algorithm: \'%s\'.', $algId),
+            "Unknown or unsupported algorithm: {$algId}.",
             UnsupportedAlgorithmException::class,
         );
 
@@ -152,14 +152,11 @@ final class SignatureAlgorithmFactory
      */
     public static function registerAlgorithm(string $className): void
     {
+        $selfns = SignatureAlgorithmInterface::class;
         Assert::implementsInterface(
             $className,
             SignatureAlgorithmInterface::class,
-            sprintf(
-                'Cannot register algorithm "%s", must implement %s.',
-                $className,
-                SignatureAlgorithmInterface::class,
-            ),
+            "Cannot register algorithm `{$className}`, must implement {$selfns}.",
         );
 
         foreach ($className::getSupportedAlgorithms() as $algId) {

@@ -6,7 +6,7 @@ namespace SimpleSAML\XMLSecurity\XML\xenc;
 
 use Dom;
 use SimpleSAML\Assert\Assert;
-use SimpleSAML\XML\Constants as C;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
@@ -36,7 +36,7 @@ final class CipherReference extends AbstractXencElement implements SchemaValidat
         protected AnyURIValue $uri,
         protected array $transforms = [],
     ) {
-        Assert::maxCount($transforms, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($transforms, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf($transforms, Transforms::class, SchemaViolationException::class);
     }
 

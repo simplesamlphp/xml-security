@@ -11,7 +11,6 @@ use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
 
 use function array_key_exists;
-use function sprintf;
 
 /**
  * Factory class to create and configure encryption algorithms.
@@ -102,13 +101,13 @@ final class EncryptionAlgorithmFactory
         Assert::notInArray(
             $algId,
             $this->blacklist,
-            sprintf('Blacklisted algorithm: \'%s\'.', $algId),
+            "Blacklisted algorithm: '{$algId}'",
             BlacklistedAlgorithmException::class,
         );
         Assert::keyExists(
             self::$cache,
             $algId,
-            sprintf('Unknown or unsupported algorithm: \'%s\'.', $algId),
+            "Unknown or unsupported algorithm: '{$algId}'",
             UnsupportedAlgorithmException::class,
         );
 
@@ -123,14 +122,11 @@ final class EncryptionAlgorithmFactory
      */
     public static function registerAlgorithm(string $className): void
     {
+        $selfns = EncryptionAlgorithmInterface::class;
         Assert::implementsInterface(
             $className,
             EncryptionAlgorithmInterface::class,
-            sprintf(
-                'Cannot register algorithm "%s", must implement %s.',
-                $className,
-                EncryptionAlgorithmInterface::class,
-            ),
+            "Cannot register algorithm `{$className}`, must implement {$selfns}.",
         );
 
         foreach ($className::getSupportedAlgorithms() as $algId) {

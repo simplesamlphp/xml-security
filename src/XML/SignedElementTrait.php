@@ -31,6 +31,7 @@ use function base64_decode;
 use function hash;
 use function hash_equals;
 use function in_array;
+use function sprintf;
 use function strval;
 
 /**

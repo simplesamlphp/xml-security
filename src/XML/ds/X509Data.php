@@ -7,11 +7,11 @@ namespace SimpleSAML\XMLSecurity\XML\ds;
 use Dom;
 use SimpleSAML\Assert\Assert;
 use SimpleSAML\XML\ExtendableElementTrait;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
 use SimpleSAML\XMLSchema\XML\Constants\NS;
-use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\ProtocolViolationException;
 use SimpleSAML\XMLSecurity\XML\dsig11\X509Digest;
@@ -58,7 +58,7 @@ final class X509Data extends AbstractDsElement implements SchemaValidatableEleme
          * additional elements from an external namespace to accompany/complement them.
          */
         Assert::minCount($data, 1, ProtocolViolationException::class);
-        Assert::maxCount($data, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($data, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOfAny(
             $data,
             [

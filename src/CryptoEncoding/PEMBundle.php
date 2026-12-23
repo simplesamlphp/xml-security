@@ -21,6 +21,7 @@ use function implode;
 use function is_readable;
 use function preg_match_all;
 use function preg_replace;
+use function sprintf;
 
 /**
  * Container for multiple PEM objects.

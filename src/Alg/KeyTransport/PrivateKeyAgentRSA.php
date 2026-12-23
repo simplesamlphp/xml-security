@@ -11,8 +11,6 @@ use SimpleSAML\XMLSecurity\Key\AsymmetricKey;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 
-use function sprintf;
-
 /**
  * RSA key-transport wrapper that routes decryption to the Private Key Agent for X509Certificate keys,
  * and uses local OpenSSL for PrivateKey/PublicKey (AsymmetricKey) instances. The choice follows
@@ -52,12 +50,10 @@ class PrivateKeyAgentRSA extends AbstractKeyTransporter
             // would dictate the cipher and OAEP parameters for every other one.
             $this->setBackend(clone $pkaBackend);
         } elseif (!($key instanceof AsymmetricKey)) {
+            $selfns = self::class;
+            $keyns = $key::class;
             throw new InvalidArgumentException(
-                sprintf(
-                    '%s requires an X509Certificate or AsymmetricKey, got %s.',
-                    self::class,
-                    $key::class,
-                ),
+                "{$selfns} requires an X509Certificate or AsymmetricKey, got {$keyns}.",
             );
         }
         // AsymmetricKey: keep the local OpenSSL default backend the parent constructed.
