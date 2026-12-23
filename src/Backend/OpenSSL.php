@@ -14,7 +14,6 @@ use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Utils\Random;
 
 use function chr;
-use function mb_strlen;
 use function openssl_cipher_iv_length;
 use function openssl_decrypt;
 use function openssl_encrypt;
@@ -285,7 +284,7 @@ final class OpenSSL implements EncryptionBackend, SignatureBackend
      */
     public function pad(string $plaintext): string
     {
-        $padchr = $this->blocksize - (mb_strlen($plaintext) % $this->blocksize);
+        $padchr = $this->blocksize - (strlen($plaintext) % $this->blocksize);
         $pattern = chr($padchr);
         return $plaintext . str_repeat($pattern, $padchr);
     }
