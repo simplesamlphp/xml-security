@@ -164,7 +164,7 @@ final class SignedElementTest extends TestCase
             $customSigned = $this->createSignedElementWithMultipleReferences($invalidReferenceIndex);
 
             try {
-                $customSigned->verify($verifier);
+                (void)$customSigned->verify($verifier);
                 $this->fail(
                     'Reference ' . $invalidReferenceIndex . ' had an invalid digest but verification succeeded.',
                 );
