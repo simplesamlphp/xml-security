@@ -22,12 +22,15 @@ final class EncryptionAlgorithmFactory
     /**
      * An array of blacklisted algorithms.
      *
-     * Defaults to 3DES.
+     * Defaults to 3DES + CBC.
      *
      * @var string[]
      */
     public const array DEFAULT_BLACKLIST = [
         C::BLOCK_ENC_3DES,
+        C::BLOCK_ENC_AES128,
+        C::BLOCK_ENC_AES192,
+        C::BLOCK_ENC_AES256,
     ];
 
     /**

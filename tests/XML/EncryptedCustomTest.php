@@ -59,7 +59,7 @@ class EncryptedCustomTest extends TestCase
         $sharedKey = SymmetricKey::generate(32);
 
         // encrypt
-        $factory = new EncryptionAlgorithmFactory();
+        $factory = new EncryptionAlgorithmFactory([]);
         $encryptor = $factory->getAlgorithm(C::BLOCK_ENC_AES128, $sharedKey);
         $encryptedCustom = new EncryptedCustom(
             $customSigned->encrypt($encryptor, AnyURIValue::fromString(C::XMLENC_ELEMENT)),
