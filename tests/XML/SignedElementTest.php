@@ -11,12 +11,14 @@ use SimpleSAML\XMLSchema\Type\Base64BinaryValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\RuntimeException;
 use SimpleSAML\XMLSecurity\Exception\SignatureVerificationFailedException;
 use SimpleSAML\XMLSecurity\Key\PublicKey;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 use SimpleSAML\XMLSecurity\Test\XML\CustomSignable;
 use SimpleSAML\XMLSecurity\TestUtils\PEMCertificatesMock;
+use SimpleSAML\XMLSecurity\Trust\PinnedCertificateTrustPolicy;
 use SimpleSAML\XMLSecurity\Utils\XPath;
 use SimpleSAML\XMLSecurity\XML\ds\KeyInfo;
 use SimpleSAML\XMLSecurity\XML\ds\Signature;
@@ -228,7 +230,10 @@ final class SignedElementTest extends TestCase
         $this->assertEquals(C::SIG_RSA_SHA256, $sigAlg);
         $certificate = new X509Certificate($this->certificate);
 
-        $verified = $customSigned->verify();
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $certificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+        $verified = $customSigned->verify(null, $trustPolicy);
         $this->assertInstanceOf(CustomSignable::class, $verified);
         $this->assertFalse($verified->isSigned());
         $this->assertEquals(
@@ -239,6 +244,36 @@ final class SignedElementTest extends TestCase
         $validatingKey = $verified->getVerifyingKey();
         $this->assertInstanceOf(PublicKey::class, $validatingKey);
         $this->assertEquals($certificate->getPublicKey(), $validatingKey);
+    }
+
+
+    /**
+     * Test that embedded certificates are not accepted as trusted without a caller-provided policy.
+     */
+    public function testEmbeddedCertificateRequiresTrustPolicy(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Embedded certificate verification requires an explicit trust policy.');
+
+        (void)$customSigned->verify();
+    }
+
+
+    /**
+     * Test that a pinned but unrelated certificate does not trust the embedded certificate.
+     */
+    public function testVerifyingWithUntrustedEmbeddedCertificateFails(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+        $untrustedCertificate = new X509Certificate($this->wrong_certificate);
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $untrustedCertificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+
+        $this->expectException(SignatureVerificationFailedException::class);
+        (void)$customSigned->verify(null, $trustPolicy);
     }
 
 
@@ -259,7 +294,11 @@ final class SignedElementTest extends TestCase
         $this->expectExceptionMessage('Failed to verify signature.');
 
         // Value cannot be ignored due to NoDiscard-attribute
-        $verified = $customSigned->verify();
+        $certificate = new X509Certificate($this->certificate);
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $certificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+        $verified = $customSigned->verify(null, $trustPolicy);
     }
 
 
@@ -514,9 +553,10 @@ final class SignedElementTest extends TestCase
      */
     private function createSignedElementWithMultipleReferences(?int $invalidReferenceIndex = null): CustomSignable
     {
-        $doc = DOMDocumentFactory::fromString(
-            $this->signedDocument->ownerDocument->saveXML($this->signedDocument),
-        );
+        $doc = DOMDocumentFactory::create();
+        $root = $doc->importNode($this->signedDocument, true);
+        $this->assertInstanceOf(Dom\Element::class, $root);
+        $doc->appendChild($root);
         $xpath = XPath::getXPath($doc);
         $signedInfoNodes = XPath::xpQuery(
             $doc->documentElement,
@@ -524,6 +564,7 @@ final class SignedElementTest extends TestCase
             $xpath,
         );
         $this->assertCount(1, $signedInfoNodes);
+        $this->assertInstanceOf(Dom\Element::class, $signedInfoNodes[0]);
         $signedInfoNode = $signedInfoNodes[0];
 
         $referenceNodes = XPath::xpQuery($signedInfoNode, 'child::ds:Reference', $xpath);
