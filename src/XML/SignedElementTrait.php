@@ -151,9 +151,12 @@ trait SignedElementTrait
     {
         $xml = $this->getOriginalXML();
         $references = $signedInfo->getReferences();
-        foreach ($references as $reference) {
-            $this->validateReferenceUri($reference, $xml);
-        }
+        Assert::minCount(
+            $references,
+            1,
+            'SignedInfo must contain at least one Reference.',
+            ReferenceValidationFailedException::class,
+        );
 
         // Clone the document so we don't mess up the original Dom\XMLDocument
         $doc = DOMDocumentFactory::fromString($xml->ownerDocument->saveXML($xml->ownerDocument->documentElement));
@@ -164,23 +167,38 @@ trait SignedElementTrait
         Assert::maxCount($sigNode, 1, 'More than one signature found in object.', TooManyElementsException::class);
 
         $doc->documentElement->removeChild($sigNode[0]);
-        $data = $this->processTransforms($reference->getTransforms(), $doc->documentElement);
-        $algo = $reference->getDigestMethod()->getAlgorithm()->getValue();
-        Assert::keyExists(
-            C::$DIGEST_ALGORITHMS,
-            $algo,
-            'Unsupported digest method "' . $algo . '"',
-            InvalidArgumentException::class,
-        );
 
-        $digest = hash(C::$DIGEST_ALGORITHMS[$algo], $data, true);
-        if (
-            hash_equals(
-                $digest,
-                base64_decode($reference->getDigestValue()->getContent()->getValue(), true),
-            ) !== true
-        ) {
-            throw new SignatureVerificationFailedException('Failed to verify signature.');
+        $data = null;
+        foreach ($references as $reference) {
+            $this->validateReferenceUri($reference, $xml);
+
+            $transforms = $reference->getTransforms();
+            if ($transforms === null) {
+                throw new ReferenceValidationFailedException(
+                    'A Reference without transforms is not supported.',
+                );
+            }
+
+            $data = $this->processTransforms($transforms, $doc->documentElement);
+            $algo = $reference->getDigestMethod()->getAlgorithm()->getValue();
+            Assert::keyExists(
+                C::$DIGEST_ALGORITHMS,
+                $algo,
+                'Unsupported digest method "' . $algo . '"',
+                InvalidArgumentException::class,
+            );
+
+            $digest = hash(C::$DIGEST_ALGORITHMS[$algo], $data, true);
+            $expectedDigest = base64_decode(
+                $reference->getDigestValue()->getContent()->getValue(),
+                true,
+            );
+            if (
+                $expectedDigest === false
+                || hash_equals($digest, $expectedDigest) !== true
+            ) {
+                throw new SignatureVerificationFailedException('Failed to verify signature.');
+            }
         }
 
         $verifiedXml = DOMDocumentFactory::fromString($data);
