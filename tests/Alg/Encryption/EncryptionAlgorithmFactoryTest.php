@@ -48,26 +48,13 @@ class EncryptionAlgorithmFactoryTest extends TestCase
     {
         $factory = new EncryptionAlgorithmFactory();
 
-        $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES128, self::$skey);
-        $this->assertInstanceOf(AES::class, $algorithm);
-        $this->assertEquals(C::BLOCK_ENC_AES128, $algorithm->getAlgorithmId());
-        $this->assertEquals(self::$skey, $algorithm->getKey());
-
         $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES128_GCM, self::$skey);
         $this->assertInstanceOf(AES::class, $algorithm);
         $this->assertEquals(C::BLOCK_ENC_AES128_GCM, $algorithm->getAlgorithmId());
 
-        $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES192, self::$skey);
-        $this->assertInstanceOf(AES::class, $algorithm);
-        $this->assertEquals(C::BLOCK_ENC_AES192, $algorithm->getAlgorithmId());
-
         $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES192_GCM, self::$skey);
         $this->assertInstanceOf(AES::class, $algorithm);
         $this->assertEquals(C::BLOCK_ENC_AES192_GCM, $algorithm->getAlgorithmId());
-
-        $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES256, self::$skey);
-        $this->assertInstanceOf(AES::class, $algorithm);
-        $this->assertEquals(C::BLOCK_ENC_AES256, $algorithm->getAlgorithmId());
 
         $algorithm = $factory->getAlgorithm(C::BLOCK_ENC_AES256_GCM, self::$skey);
         $this->assertInstanceOf(AES::class, $algorithm);
@@ -75,6 +62,15 @@ class EncryptionAlgorithmFactoryTest extends TestCase
 
         $this->expectException(BlacklistedAlgorithmException::class);
         $factory->getAlgorithm(C::BLOCK_ENC_3DES, self::$skey);
+
+        $this->expectException(BlacklistedAlgorithmException::class);
+        $factory->getAlgorithm(C::BLOCK_ENC_AES128, self::$skey);
+
+        $this->expectException(BlacklistedAlgorithmException::class);
+        $factory->getAlgorithm(C::BLOCK_ENC_AES192, self::$skey);
+
+        $this->expectException(BlacklistedAlgorithmException::class);
+        $factory->getAlgorithm(C::BLOCK_ENC_AES256, self::$skey);
     }
 
 

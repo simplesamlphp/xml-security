@@ -157,7 +157,7 @@ final class EncryptionMethodTest extends TestCase
         $xmlRepresentation->removeAttribute('Algorithm');
 
         $this->expectException(MissingAttributeException::class);
-        $this->expectExceptionMessage('Missing \'Algorithm\' attribute on xenc:EncryptionMethod.');
+        $this->expectExceptionMessage('Missing `Algorithm` attribute on `xenc:EncryptionMethod`.');
         EncryptionMethod::fromXML($xmlRepresentation);
     }
 

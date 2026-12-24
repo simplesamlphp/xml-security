@@ -6,7 +6,7 @@ namespace SimpleSAML\XMLSecurity\XML\xenc;
 
 use Dom;
 use SimpleSAML\Assert\Assert;
-use SimpleSAML\XML\Constants as C;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\XML\ds\Transform;
@@ -26,7 +26,7 @@ final class Transforms extends AbstractXencElement
     public function __construct(
         protected array $transform,
     ) {
-        Assert::maxCount($transform, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($transform, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf($transform, Transform::class, InvalidArgumentException::class);
     }
 

@@ -42,10 +42,11 @@ abstract class AbstractSigner implements SignatureAlgorithmInterface
         protected string $algId,
         protected string $digest,
     ) {
+        $selfns = static::class;
         Assert::oneOf(
             $algId,
             static::getSupportedAlgorithms(),
-            sprintf('Unsupported algorithm for %s', static::class),
+            "Unsupported algorithm for {$selfns}",
             UnsupportedAlgorithmException::class,
         );
 

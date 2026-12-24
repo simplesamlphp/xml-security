@@ -11,14 +11,18 @@ use SimpleSAML\XMLSchema\Type\Base64BinaryValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\RuntimeException;
 use SimpleSAML\XMLSecurity\Exception\SignatureVerificationFailedException;
 use SimpleSAML\XMLSecurity\Key\PublicKey;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 use SimpleSAML\XMLSecurity\Test\XML\CustomSignable;
 use SimpleSAML\XMLSecurity\TestUtils\PEMCertificatesMock;
+use SimpleSAML\XMLSecurity\Trust\PinnedCertificateTrustPolicy;
+use SimpleSAML\XMLSecurity\Utils\XPath;
 use SimpleSAML\XMLSecurity\XML\ds\KeyInfo;
 use SimpleSAML\XMLSecurity\XML\ds\Signature;
+use SimpleSAML\XMLSecurity\XML\ds\SignedInfo;
 use SimpleSAML\XMLSecurity\XML\ds\X509Certificate as X509;
 use SimpleSAML\XMLSecurity\XML\ds\X509Data;
 
@@ -129,6 +133,51 @@ final class SignedElementTest extends TestCase
 
 
     /**
+     * Test that valid signatures containing multiple references are verified.
+     */
+    public function testSuccessfulVerifyingMultipleReferences(): void
+    {
+        $customSigned = $this->createSignedElementWithMultipleReferences();
+        $certificate = new X509Certificate($this->certificate);
+        $verifier = (new SignatureAlgorithmFactory())->getAlgorithm(
+            C::SIG_RSA_SHA256,
+            $certificate->getPublicKey(),
+        );
+
+        $verified = $customSigned->verify($verifier);
+
+        $this->assertInstanceOf(CustomSignable::class, $verified);
+        $this->assertFalse($verified->isSigned());
+    }
+
+
+    /**
+     * Test that every reference digest is checked, not only the final reference.
+     */
+    public function testVerifyingMultipleReferencesFailsIfAnyDigestIsInvalid(): void
+    {
+        $certificate = new X509Certificate($this->certificate);
+        $verifier = (new SignatureAlgorithmFactory())->getAlgorithm(
+            C::SIG_RSA_SHA256,
+            $certificate->getPublicKey(),
+        );
+
+        foreach ([0, 1] as $invalidReferenceIndex) {
+            $customSigned = $this->createSignedElementWithMultipleReferences($invalidReferenceIndex);
+
+            try {
+                (void)$customSigned->verify($verifier);
+                $this->fail(
+                    'Reference ' . $invalidReferenceIndex . ' had an invalid digest but verification succeeded.',
+                );
+            } catch (SignatureVerificationFailedException) {
+                // Every reference digest must be validated.
+            }
+        }
+    }
+
+
+    /**
      * Test the verification of a signature with the wrong key first, and the right one second.
      * See Github issue #51
      */
@@ -181,7 +230,10 @@ final class SignedElementTest extends TestCase
         $this->assertEquals(C::SIG_RSA_SHA256, $sigAlg);
         $certificate = new X509Certificate($this->certificate);
 
-        $verified = $customSigned->verify();
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $certificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+        $verified = $customSigned->verify(null, $trustPolicy);
         $this->assertInstanceOf(CustomSignable::class, $verified);
         $this->assertFalse($verified->isSigned());
         $this->assertEquals(
@@ -192,6 +244,36 @@ final class SignedElementTest extends TestCase
         $validatingKey = $verified->getVerifyingKey();
         $this->assertInstanceOf(PublicKey::class, $validatingKey);
         $this->assertEquals($certificate->getPublicKey(), $validatingKey);
+    }
+
+
+    /**
+     * Test that embedded certificates are not accepted as trusted without a caller-provided policy.
+     */
+    public function testEmbeddedCertificateRequiresTrustPolicy(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Embedded certificate verification requires an explicit trust policy.');
+
+        (void)$customSigned->verify();
+    }
+
+
+    /**
+     * Test that a pinned but unrelated certificate does not trust the embedded certificate.
+     */
+    public function testVerifyingWithUntrustedEmbeddedCertificateFails(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+        $untrustedCertificate = new X509Certificate($this->wrong_certificate);
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $untrustedCertificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+
+        $this->expectException(SignatureVerificationFailedException::class);
+        (void)$customSigned->verify(null, $trustPolicy);
     }
 
 
@@ -212,7 +294,11 @@ final class SignedElementTest extends TestCase
         $this->expectExceptionMessage('Failed to verify signature.');
 
         // Value cannot be ignored due to NoDiscard-attribute
-        $verified = $customSigned->verify();
+        $certificate = new X509Certificate($this->certificate);
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $certificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+        $verified = $customSigned->verify(null, $trustPolicy);
     }
 
 
@@ -459,5 +545,59 @@ final class SignedElementTest extends TestCase
         );
 
         return $customSignable;
+    }
+
+
+    /**
+     * Build a correctly signed document with two references and optionally corrupt one reference digest.
+     */
+    private function createSignedElementWithMultipleReferences(?int $invalidReferenceIndex = null): CustomSignable
+    {
+        $doc = DOMDocumentFactory::create();
+        $root = $doc->importNode($this->signedDocument, true);
+        $this->assertInstanceOf(Dom\Element::class, $root);
+        $doc->appendChild($root);
+        $xpath = XPath::getXPath($doc);
+        $signedInfoNodes = XPath::xpQuery(
+            $doc->documentElement,
+            'child::ds:Signature/ds:SignedInfo',
+            $xpath,
+        );
+        $this->assertCount(1, $signedInfoNodes);
+        $this->assertInstanceOf(Dom\Element::class, $signedInfoNodes[0]);
+        $signedInfoNode = $signedInfoNodes[0];
+
+        $referenceNodes = XPath::xpQuery($signedInfoNode, 'child::ds:Reference', $xpath);
+        $this->assertCount(1, $referenceNodes);
+        $signedInfoNode->appendChild($referenceNodes[0]->cloneNode(true));
+        $referenceNodes = XPath::xpQuery($signedInfoNode, 'child::ds:Reference', $xpath);
+        $this->assertCount(2, $referenceNodes);
+
+        if ($invalidReferenceIndex !== null) {
+            $digestValueNodes = XPath::xpQuery(
+                $referenceNodes[$invalidReferenceIndex],
+                'child::ds:DigestValue',
+                $xpath,
+            );
+            $this->assertCount(1, $digestValueNodes);
+            $digestValueNodes[0]->textContent = base64_encode('invalid digest');
+        }
+
+        $signer = (new SignatureAlgorithmFactory())->getAlgorithm(
+            C::SIG_RSA_SHA256,
+            PEMCertificatesMock::getPrivateKey(PEMCertificatesMock::SELFSIGNED_PRIVATE_KEY),
+        );
+        $signedInfo = SignedInfo::fromXML($signedInfoNode);
+        $canonicalSignedInfo = $signedInfo->canonicalize(C::C14N_EXCLUSIVE_WITHOUT_COMMENTS);
+
+        $signatureValueNodes = XPath::xpQuery(
+            $doc->documentElement,
+            'child::ds:Signature/ds:SignatureValue',
+            $xpath,
+        );
+        $this->assertCount(1, $signatureValueNodes);
+        $signatureValueNodes[0]->textContent = base64_encode($signer->sign($canonicalSignedInfo));
+
+        return CustomSignable::fromXML($doc->documentElement);
     }
 }

@@ -6,6 +6,7 @@ namespace SimpleSAML\XMLSecurity\XML\ds;
 
 use Dom;
 use SimpleSAML\XML\Attribute as XMLAttribute;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
@@ -45,7 +46,7 @@ final class Signature extends AbstractDsElement implements SchemaValidatableElem
         protected array $objects = [],
         protected ?IDValue $Id = null,
     ) {
-        Assert::maxCount($objects, C::UNBOUNDED_LIMIT);
+        Assert::maxCount($objects, XMLLimit::getDefault()->maxNode);
         Assert::allIsInstanceOf($objects, DsObject::class);
     }
 

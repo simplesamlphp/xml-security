@@ -296,25 +296,31 @@ built based on a verified signature**. Otherwise, any possible issue during
 the signature process could leave you with a tampered object whose signature
 doesn't really verify.
 
-There is one alternative way to verify signatures. If the signature itself
-contains the key we can use to verify it (namely, an X509 certificate), then
-we can call `verify()` without passing a verifier to it, and check that the
-key used to verify the signature matches the one we expect:
+There is one alternative way to verify signatures using an X.509 certificate
+embedded in `KeyInfo`. Embedded certificates are untrusted input, so this
+requires an explicit trust policy. The following example pins the SHA-256
+fingerprint of a certificate loaded from a trusted local source; configure the
+pin out of band, not from the incoming XML:
 
 ```php
-use SimpleSAML\XMLSecurity\XML\ds\X509Certificate;
+use SimpleSAML\XMLSecurity\Constants as C;
+use SimpleSAML\XMLSecurity\Key\X509Certificate;
+use SimpleSAML\XMLSecurity\Trust\PinnedCertificateTrustPolicy;
 
-$trustedCertificate = new X509Certificate($pemEncodedCertificate);
-$verified = $myObject->verify();
+$trustedCertificate = X509Certificate::fromFile('/path/to/trusted-cert.pem');
+$trustPolicy = new PinnedCertificateTrustPolicy([
+    $trustedCertificate->getRawThumbprint(C::DIGEST_SHA256),
+]);
 
-if ($verified->getValidatingKey() === $trustedCertificate) {
-    // signature verified with a trusted certificate
-}
+$verified = $myObject->verify(null, $trustPolicy);
 ```
 
-This last usage pattern is more convenient since you don't have to create a
-_verifier_, although it forces you to **remember that you need to check the
-key used to verify the signature**.
+The pin policy accepts only the pinned certificate while it is within its
+validity period. Applications using a CA-based PKI should supply their own
+`CertificateTrustPolicy` implementation to enforce chain validation and any
+required identity, key-usage, or revocation checks. Passing an explicit
+verifier key to `verify($verifier)` remains the recommended approach when the
+application already knows which key should verify the signature.
 
 ## Encryption API
 

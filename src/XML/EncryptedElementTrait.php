@@ -184,10 +184,8 @@ trait EncryptedElementTrait
         Assert::count(
             $ed,
             1,
-            sprintf(
-                'No more or less than one EncryptedData element allowed in %s.',
-                AbstractElement::getClassName(static::class),
-            ),
+            'No more or less than one EncryptedData element allowed in %s'
+            . AbstractElement::getClassName(static::class) . '.',
             TooManyElementsException::class,
         );
 

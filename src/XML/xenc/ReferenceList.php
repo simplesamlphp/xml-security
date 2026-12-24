@@ -6,7 +6,7 @@ namespace SimpleSAML\XMLSecurity\XML\xenc;
 
 use Dom;
 use SimpleSAML\Assert\Assert;
-use SimpleSAML\XML\Constants as C;
+use SimpleSAML\XML\Limit\XMLLimit;
 use SimpleSAML\XML\SchemaValidatableElementInterface;
 use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
@@ -35,8 +35,9 @@ class ReferenceList extends AbstractXencElement implements SchemaValidatableElem
         protected array $dataReferences,
         protected array $keyReferences = [],
     ) {
-        Assert::maxCount($dataReferences, C::UNBOUNDED_LIMIT);
-        Assert::maxCount($keyReferences, C::UNBOUNDED_LIMIT);
+        $maxNode = XMLLimit::getDefault()->maxNode;
+        Assert::maxCount($dataReferences, $maxNode);
+        Assert::maxCount($keyReferences, $maxNode);
         Assert::minCount(
             array_merge($dataReferences, $keyReferences),
             1,

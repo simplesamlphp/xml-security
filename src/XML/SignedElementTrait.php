@@ -20,6 +20,7 @@ use SimpleSAML\XMLSecurity\Exception\RuntimeException;
 use SimpleSAML\XMLSecurity\Exception\SignatureVerificationFailedException;
 use SimpleSAML\XMLSecurity\Key;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
+use SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy;
 use SimpleSAML\XMLSecurity\Utils\XPath;
 use SimpleSAML\XMLSecurity\XML\ds\Reference;
 use SimpleSAML\XMLSecurity\XML\ds\Signature;
@@ -31,6 +32,7 @@ use function base64_decode;
 use function hash;
 use function hash_equals;
 use function in_array;
+use function sprintf;
 use function strval;
 
 /**
@@ -150,9 +152,12 @@ trait SignedElementTrait
     {
         $xml = $this->getOriginalXML();
         $references = $signedInfo->getReferences();
-        foreach ($references as $reference) {
-            $this->validateReferenceUri($reference, $xml);
-        }
+        Assert::minCount(
+            $references,
+            1,
+            'SignedInfo must contain at least one Reference.',
+            ReferenceValidationFailedException::class,
+        );
 
         // Clone the document so we don't mess up the original Dom\XMLDocument
         $doc = DOMDocumentFactory::fromString($xml->ownerDocument->saveXML($xml->ownerDocument->documentElement));
@@ -163,23 +168,38 @@ trait SignedElementTrait
         Assert::maxCount($sigNode, 1, 'More than one signature found in object.', TooManyElementsException::class);
 
         $doc->documentElement->removeChild($sigNode[0]);
-        $data = $this->processTransforms($reference->getTransforms(), $doc->documentElement);
-        $algo = $reference->getDigestMethod()->getAlgorithm()->getValue();
-        Assert::keyExists(
-            C::$DIGEST_ALGORITHMS,
-            $algo,
-            'Unsupported digest method "' . $algo . '"',
-            InvalidArgumentException::class,
-        );
 
-        $digest = hash(C::$DIGEST_ALGORITHMS[$algo], $data, true);
-        if (
-            hash_equals(
-                $digest,
-                base64_decode($reference->getDigestValue()->getContent()->getValue(), true),
-            ) !== true
-        ) {
-            throw new SignatureVerificationFailedException('Failed to verify signature.');
+        $data = null;
+        foreach ($references as $reference) {
+            $this->validateReferenceUri($reference, $xml);
+
+            $transforms = $reference->getTransforms();
+            if ($transforms === null) {
+                throw new ReferenceValidationFailedException(
+                    'A Reference without transforms is not supported.',
+                );
+            }
+
+            $data = $this->processTransforms($transforms, $doc->documentElement);
+            $algo = $reference->getDigestMethod()->getAlgorithm()->getValue();
+            Assert::keyExists(
+                C::$DIGEST_ALGORITHMS,
+                $algo,
+                'Unsupported digest method "' . $algo . '"',
+                InvalidArgumentException::class,
+            );
+
+            $digest = hash(C::$DIGEST_ALGORITHMS[$algo], $data, true);
+            $expectedDigest = base64_decode(
+                $reference->getDigestValue()->getContent()->getValue(),
+                true,
+            );
+            if (
+                $expectedDigest === false
+                || hash_equals($digest, $expectedDigest) !== true
+            ) {
+                throw new SignatureVerificationFailedException('Failed to verify signature.');
+            }
         }
 
         $verifiedXml = DOMDocumentFactory::fromString($data);
@@ -196,6 +216,8 @@ trait SignedElementTrait
      *
      * @param \SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface|null $verifier The verifier to use to
      * verify the signature. If null, attempt to verify it with the KeyInfo information in the signature.
+     * @param \SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy|null $trustPolicy The trust policy required when
+     *  verifying with an X.509 certificate embedded in KeyInfo.
      *
      * @return \SimpleSAML\XMLSecurity\XML\SignedElementInterface The Signed element if it was verified.
      */
@@ -269,11 +291,15 @@ trait SignedElementTrait
      * @throws \SimpleSAML\XMLSecurity\Exception\NoSignatureFoundException if the object is not signed.
      * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if no key is passed and there is no KeyInfo
      * in the signature.
+     * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if embedded certificate verification is
+     *  attempted without a trust policy.
      * @throws \SimpleSAML\XMLSecurity\Exception\RuntimeException if the signature fails to verify.
      */
     #[\NoDiscard]
-    public function verify(?SignatureAlgorithmInterface $verifier = null): SignedElementInterface
-    {
+    public function verify(
+        ?SignatureAlgorithmInterface $verifier = null,
+        ?CertificateTrustPolicy $trustPolicy = null,
+    ): SignedElementInterface {
         if (!$this->isSigned()) {
             throw new NoSignatureFoundException();
         }
@@ -297,6 +323,12 @@ trait SignedElementTrait
             return $this->verifyInternal($verifier);
         }
 
+        if ($trustPolicy === null) {
+            throw new InvalidArgumentException(
+                'Embedded certificate verification requires an explicit trust policy.',
+            );
+        }
+
         $factory = new SignatureAlgorithmFactory();
         foreach ($keyInfo->getInfo() as $info) {
             if (!$info instanceof X509Data) {
@@ -315,6 +347,10 @@ trait SignedElementTrait
                     strval($data->getContent()),
                 );
                 $cert = new Key\X509Certificate(PEM::fromString($cert));
+                if (!$trustPolicy->isTrusted($cert)) {
+                    continue;
+                }
+
                 $verifier = $factory->getAlgorithm($algId->getValue(), $cert->getPublicKey());
 
                 try {

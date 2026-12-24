@@ -16,6 +16,7 @@ use SimpleSAML\XMLSecurity\Exception\RuntimeException;
 use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Test\XML\CustomSignable;
 use SimpleSAML\XMLSecurity\TestUtils\PEMCertificatesMock;
+use SimpleSAML\XMLSecurity\Trust\PinnedCertificateTrustPolicy;
 use SimpleSAML\XMLSecurity\XML\ds\KeyInfo;
 use SimpleSAML\XMLSecurity\XML\ds\X509Certificate;
 use SimpleSAML\XMLSecurity\XML\ds\X509Data;
@@ -295,7 +296,11 @@ final class SignableElementTest extends TestCase
             $keyInfo,
         );
 
-        $verified = CustomSignable::fromXML($customSignable->toXML())->verify();
+        $certificate = PEMCertificatesMock::getCertificate(PEMCertificatesMock::SELFSIGNED_CERTIFICATE);
+        $trustPolicy = new PinnedCertificateTrustPolicy([
+            $certificate->getRawThumbprint(C::DIGEST_SHA256),
+        ]);
+        $verified = CustomSignable::fromXML($customSignable->toXML())->verify(null, $trustPolicy);
 
         $signature = $customSignable->getSignature();
         $this->assertEquals(

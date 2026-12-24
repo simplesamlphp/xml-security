@@ -7,6 +7,7 @@ namespace SimpleSAML\XMLSecurity\XML;
 use SimpleSAML\XMLSchema\Type\IDValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
+use SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy;
 use SimpleSAML\XMLSecurity\XML\ds\Signature;
 
 /**
@@ -57,13 +58,20 @@ interface SignedElementInterface extends CanonicalizableElementInterface
      *
      * @param \SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface|null $verifier The verifier to use to
      *  verify the signature. If null, attempt to verify it with the KeyInfo information in the signature.
+     * @param \SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy|null $trustPolicy The trust policy required when
+     *  verifying with an X.509 certificate embedded in KeyInfo.
      * @return \SimpleSAML\XMLSecurity\XML\SignedElementInterface The object processed again from its canonicalised
      *  representation verified by the signature.
      *
      * @throws \SimpleSAML\XMLSecurity\Exception\NoSignatureFoundException if the object is not signed.
      * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if no key is passed and there is no KeyInfo
      * in the signature.
+     * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if embedded certificate verification is
+     *  attempted without a trust policy.
      * @throws \SimpleSAML\XMLSecurity\Exception\RuntimeException if the signature fails to validate.
      */
-    public function verify(?SignatureAlgorithmInterface $verifier = null): SignedElementInterface;
+    public function verify(
+        ?SignatureAlgorithmInterface $verifier = null,
+        ?CertificateTrustPolicy $trustPolicy = null,
+    ): SignedElementInterface;
 }
