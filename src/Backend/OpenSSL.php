@@ -36,6 +36,14 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
 {
     public const int AUTH_TAG_LEN = 16;
 
+    private const array ECDSA_SIGNATURE_ALGORITHMS = [
+        C::SIG_ECDSA_SHA1,
+        C::SIG_ECDSA_SHA224,
+        C::SIG_ECDSA_SHA256,
+        C::SIG_ECDSA_SHA384,
+        C::SIG_ECDSA_SHA512,
+    ];
+
 
     // digital signature options
     protected int|string $digest;
@@ -320,13 +328,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
      */
     public function setSignaturePadding(string $algId): void
     {
-        if (isset(C::$PQC_SIGNATURE_ALGORITHMS[$algId]) || in_array($algId, [
-            C::SIG_ECDSA_SHA1,
-            C::SIG_ECDSA_SHA224,
-            C::SIG_ECDSA_SHA256,
-            C::SIG_ECDSA_SHA384,
-            C::SIG_ECDSA_SHA512,
-        ], true)) {
+        if (isset(C::$PQC_SIGNATURE_ALGORITHMS[$algId]) || in_array($algId, self::ECDSA_SIGNATURE_ALGORITHMS, true)) {
             $padding = 0;
         } else {
             $padding = match ($algId) {
