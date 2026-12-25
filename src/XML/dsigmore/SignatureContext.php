@@ -6,8 +6,6 @@ namespace SimpleSAML\XMLSecurity\XML\dsigmore;
 
 use Dom;
 use SimpleSAML\Assert\Assert;
-use SimpleSAML\XML\SchemaValidatableElementInterface;
-use SimpleSAML\XML\SchemaValidatableElementTrait;
 use SimpleSAML\XMLSchema\Exception\InvalidDOMElementException;
 use SimpleSAML\XMLSchema\Type\Base64BinaryValue;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
@@ -22,11 +20,8 @@ use function strval;
  *
  * Carries the optional context string (0–255 octets) for ML-DSA / SLH-DSA.
  */
-final class SignatureContext extends AbstractDsigmoreElement implements SchemaValidatableElementInterface
+final class SignatureContext extends AbstractDsigmoreElement
 {
-    use SchemaValidatableElementTrait;
-
-
     public function __construct(
         protected Base64BinaryValue $context,
     ) {
@@ -46,7 +41,11 @@ final class SignatureContext extends AbstractDsigmoreElement implements SchemaVa
     /** Convenience: raw binary context string. */
     public function getRawContext(): string
     {
-        return base64_decode(strval($this->context), true) ?: '';
+        $raw = base64_decode(strval($this->context), true);
+        if ($raw === false) {
+            throw new InvalidArgumentException('Invalid SignatureContext encoding.');
+        }
+        return $raw;
     }
 
 

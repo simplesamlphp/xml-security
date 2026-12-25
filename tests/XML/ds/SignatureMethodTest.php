@@ -13,10 +13,12 @@ use SimpleSAML\XML\TestUtils\SchemaValidationTestTrait;
 use SimpleSAML\XML\TestUtils\SerializableElementTestTrait;
 use SimpleSAML\XMLSchema\Type\AnyURIValue;
 use SimpleSAML\XMLSecurity\Constants as C;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Utils\XPath;
 use SimpleSAML\XMLSecurity\XML\ds\AbstractDsElement;
 use SimpleSAML\XMLSecurity\XML\ds\HMACOutputLength;
 use SimpleSAML\XMLSecurity\XML\ds\SignatureMethod;
+use SimpleSAML\XMLSecurity\XML\dsigmore\SignatureContext;
 
 use function dirname;
 use function strval;
@@ -60,7 +62,7 @@ final class SignatureMethodTest extends TestCase
         )->documentElement);
 
         $signatureMethod = new SignatureMethod(
-            AnyURIValue::fromString(C::SIG_RSA_SHA256),
+            AnyURIValue::fromString(C::SIG_HMAC_SHA256),
             $hmacOutputLength,
             [$chunk],
         );
@@ -84,7 +86,7 @@ final class SignatureMethodTest extends TestCase
         )->documentElement);
 
         $signatureMethod = new SignatureMethod(
-            AnyURIValue::fromString(C::SIG_RSA_SHA256),
+            AnyURIValue::fromString(C::SIG_HMAC_SHA256),
             $hmacOutputLength,
             [$chunk],
         );
@@ -126,5 +128,46 @@ final class SignatureMethodTest extends TestCase
 
         $this->assertCount(1, $signatureMethod->getElements());
         $this->assertSame($chunk, $signatureMethod->getElements()[0]);
+    }
+
+
+    public function testSignatureContextIsNotDuplicated(): void
+    {
+        $xml = DOMDocumentFactory::fromString(
+            '<ds:SignatureMethod xmlns:ds="http://www.w3.org/2000/09/xmldsig#"'
+            . ' xmlns:other="' . SignatureContext::NS . '" Algorithm="' . C::SIG_ML_DSA_44 . '">'
+            . '<other:SignatureContext/></ds:SignatureMethod>',
+        );
+        $method = SignatureMethod::fromXML($xml->documentElement);
+        $this->assertCount(0, $method->getElements());
+        $this->assertNotNull($method->getSignatureContext());
+        $this->assertCount(1, $method->toXML()->getElementsByTagNameNS(SignatureContext::NS, 'SignatureContext'));
+    }
+
+
+    public function testRejectsNonEmptySignatureContext(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new SignatureMethod(AnyURIValue::fromString(C::SIG_ML_DSA_44), null, [], SignatureContext::fromRaw('0'));
+    }
+
+
+    public function testRejectsNonEmptySignatureContextFromXml(): void
+    {
+        $xml = DOMDocumentFactory::fromString(
+            '<ds:SignatureMethod xmlns:ds="http://www.w3.org/2000/09/xmldsig#"'
+            . ' xmlns:other="' . SignatureContext::NS . '" Algorithm="' . C::SIG_ML_DSA_44 . '">'
+            . '<other:SignatureContext>MA==</other:SignatureContext></ds:SignatureMethod>',
+        );
+        $this->expectException(InvalidArgumentException::class);
+        SignatureMethod::fromXML($xml->documentElement);
+    }
+
+
+    public function testSignatureContextPreservesDigitZero(): void
+    {
+        $this->assertSame('0', SignatureContext::fromRaw('0')->getRawContext());
+        $this->assertSame("\0", SignatureContext::fromRaw("\0")->getRawContext());
+        $this->assertSame('', SignatureContext::fromRaw('')->getRawContext());
     }
 }

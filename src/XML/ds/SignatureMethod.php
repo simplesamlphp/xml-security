@@ -36,6 +36,10 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
     /** The namespace-attribute for the xs:any element */
     public const string XS_ANY_ELT_NAMESPACE = NS::OTHER;
 
+    public const array XS_ANY_ELT_EXCLUSIONS = [
+        [SignatureContext::NS, 'SignatureContext'],
+    ];
+
 
     /**
      * Initialize a SignatureMethod element.
@@ -84,6 +88,9 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
                 'SignatureContext is not permitted with algorithm %s',
                 InvalidArgumentException::class,
             );
+            if ($signatureContext->getRawContext() !== '') {
+                throw new InvalidArgumentException('Non-empty signature contexts are not supported.');
+            }
         }
 
         $this->setElements($children);
@@ -144,7 +151,7 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
         $signatureContext = SignatureContext::getChildrenOfClass($xml);
         Assert::maxCount($signatureContext, 1, TooManyElementsException::class);
 
-        $children = array_diff(self::getChildElementsFromXML($xml), $signatureContext);
+        $children = self::getChildElementsFromXML($xml);
         return new static($Algorithm, array_last($hmacOutputLength), $children, array_last($signatureContext));
     }
 

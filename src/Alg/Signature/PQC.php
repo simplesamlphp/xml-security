@@ -35,6 +35,9 @@ final class PQC extends AbstractSigner implements SignatureAlgorithmInterface
         private string $context = '',
     ) {
         Assert::maxLength($context, 255, 'Context too long', InvalidArgumentException::class);
+        if ($context !== '') {
+            throw new InvalidArgumentException('Non-empty signature contexts are not supported.');
+        }
 
         // Enforce key ↔ algorithm match
         KeyIdentifier::assertMatches($key, $algId);

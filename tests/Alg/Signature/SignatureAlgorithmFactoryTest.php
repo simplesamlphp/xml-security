@@ -13,6 +13,7 @@ use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
 use SimpleSAML\XMLSecurity\Backend\SignaturePadding;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\BlacklistedAlgorithmException;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
 use SimpleSAML\XMLSecurity\Key\PublicKey;
@@ -91,6 +92,13 @@ final class SignatureAlgorithmFactoryTest extends TestCase
         $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44, C::DIGEST_SHA512);
 
         $this->assertSame(C::DIGEST_SHA512, $algorithm->getDigest());
+    }
+
+
+    public function testPqcRejectsNonEmptyContext(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new PQC(self::$pkey, C::SIG_ML_DSA_44, C::DIGEST_SHA256, '0');
     }
 
 
