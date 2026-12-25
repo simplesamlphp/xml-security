@@ -85,6 +85,15 @@ final class SignatureAlgorithmFactoryTest extends TestCase
     }
 
 
+    public function testPqcConfigurableReferenceDigest(): void
+    {
+        // Direct construction – the only way to pass a non-default digest today
+        $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44, C::DIGEST_SHA512);
+
+        $this->assertSame(C::DIGEST_SHA512, $algorithm->getDigest());
+    }
+
+
     public function testPQCReplacementBackendReceivesAlgorithm(): void
     {
         $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44);
@@ -235,5 +244,28 @@ final class SignatureAlgorithmFactoryTest extends TestCase
         $factory = new SignatureAlgorithmFactory([C::SIG_RSA_SHA256]);
         $this->expectException(BlacklistedAlgorithmException::class);
         $factory->getAlgorithm(C::SIG_RSA_SHA256, self::$pkey);
+    }
+
+
+    public function testPqcRejectsMismatchedKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        // Use an Ed25519 or RSA key with an ML-DSA URI
+        new PQC($ed25519Key, C::SIG_ML_DSA_44);
+    }
+
+
+    public function testPqcAcceptsMatchingKey(): void
+    {
+        // Only runs on OpenSSL ≥ 3.5 with real fixtures
+        $alg = new PQC($mldsa87Key, C::SIG_ML_DSA_87);
+        $this->assertSame(C::SIG_ML_DSA_87, $alg->getAlgorithmId());
+    }
+
+
+    public function testConfigurableReferenceDigest(): void
+    {
+        $alg = new PQC($key, C::SIG_ML_DSA_44, C::DIGEST_SHA384);
+        $this->assertSame(C::DIGEST_SHA384, $alg->getDigest());
     }
 }

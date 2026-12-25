@@ -211,6 +211,8 @@ class Constants extends \SimpleSAML\XML\Constants
 
     public const string NS_XDSIG11 = 'http://www.w3.org/2009/xmldsig11#';
 
+    public const string NS_XDSIGMORE = 'http://www.w3.org/2026/08/xmldsig-more#';
+
     public const string XMLDSIG_ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature';
 
     public const string XMLDSIG_MANIFEST = 'http://www.w3.org/2000/09/xmldsig#Manifest';
