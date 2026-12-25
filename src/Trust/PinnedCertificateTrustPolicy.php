@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Trust;
 
+use Psr\Clock\ClockInterface;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 
 use function preg_match;
 use function strtolower;
-use function time;
 
 /**
  * Trust certificates by SHA-256 fingerprint, subject to their validity period.
@@ -22,19 +22,20 @@ final class PinnedCertificateTrustPolicy implements CertificateTrustPolicy
     /** @var array<string, true> */
     private readonly array $trustedFingerprints;
 
-    /** @var \Closure(): int */
-    private readonly \Closure $clock;
+    private readonly ClockInterface $clock;
 
 
     /**
      * @param array<array-key, mixed> $sha256Fingerprints Trusted SHA-256 fingerprints, encoded as 64 hex characters.
-     * @param \Closure(): int|null $clock Returns the current time as a Unix timestamp.
+     * @param \Psr\Clock\ClockInterface $clock Clock used to check certificate validity.
      *
      * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException If a fingerprint is malformed or duplicated.
      */
-    public function __construct(array $sha256Fingerprints, ?\Closure $clock = null)
-    {
-        $this->clock = $clock ?? static fn (): int => time();
+    public function __construct(
+        array $sha256Fingerprints,
+        ClockInterface $clock,
+    ) {
+        $this->clock = $clock;
 
         $trustedFingerprints = [];
         foreach ($sha256Fingerprints as $fingerprint) {
@@ -56,7 +57,8 @@ final class PinnedCertificateTrustPolicy implements CertificateTrustPolicy
 
     public function isTrusted(X509Certificate $certificate): bool
     {
-        if (!$certificate->isValidAt(($this->clock)())) {
+        $now = $this->clock->now()->getTimestamp();
+        if (!$certificate->isValidAt($now)) {
             return false;
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Test\XML;
 
+use Beste\Clock\FrozenClock;
 use Dom;
 use PHPUnit\Framework\TestCase;
 use SimpleSAML\XML\DOMDocumentFactory;
@@ -265,7 +266,7 @@ final class SignedElementTest extends TestCase
 
         $trustPolicy = new PinnedCertificateTrustPolicy([
             $certificate->getRawThumbprint(C::DIGEST_SHA256),
-        ]);
+        ], FrozenClock::fromUTC());
         $verified = $customSigned->verify(null, $trustPolicy);
         $this->assertInstanceOf(CustomSignable::class, $verified);
         $this->assertFalse($verified->isSigned());
@@ -303,7 +304,7 @@ final class SignedElementTest extends TestCase
         $untrustedCertificate = new X509Certificate($this->wrong_certificate);
         $trustPolicy = new PinnedCertificateTrustPolicy([
             $untrustedCertificate->getRawThumbprint(C::DIGEST_SHA256),
-        ]);
+        ], FrozenClock::fromUTC());
 
         $this->expectException(SignatureVerificationFailedException::class);
         (void)$customSigned->verify(null, $trustPolicy);
@@ -330,7 +331,7 @@ final class SignedElementTest extends TestCase
         $certificate = new X509Certificate($this->certificate);
         $trustPolicy = new PinnedCertificateTrustPolicy([
             $certificate->getRawThumbprint(C::DIGEST_SHA256),
-        ]);
+        ], FrozenClock::fromUTC());
         $verified = $customSigned->verify(null, $trustPolicy);
     }
 

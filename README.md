@@ -306,17 +306,21 @@ pin out of band, not from the incoming XML:
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Key\X509Certificate;
 use SimpleSAML\XMLSecurity\Trust\PinnedCertificateTrustPolicy;
+use Beste\Clock\SystemClock;
 
 $trustedCertificate = X509Certificate::fromFile('/path/to/trusted-cert.pem');
 $trustPolicy = new PinnedCertificateTrustPolicy([
     $trustedCertificate->getRawThumbprint(C::DIGEST_SHA256),
-]);
+], SystemClock::create());
 
 $verified = $myObject->verify(null, $trustPolicy);
 ```
 
 The pin policy accepts only the pinned certificate while it is within its
-validity period. If an explicit verifier is built with a
+validity period. It requires a `Psr\Clock\ClockInterface` implementation, such
+as `Beste\Clock\SystemClock`; use `Beste\Clock\FrozenClock` for deterministic
+validity checks.
+If an explicit verifier is built with a
 `Key\X509Certificate`, its validity period is also checked during verification.
 Bare public keys have no certificate validity metadata to check. Applications
 using a CA-based PKI should supply their own
