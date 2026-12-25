@@ -43,12 +43,13 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
      * @param \SimpleSAML\XMLSchema\Type\AnyURIValue $Algorithm
      * @param \SimpleSAML\XMLSecurity\XML\ds\HMACOutputLength|null $hmacOutputLength
      * @param array<\SimpleSAML\XML\SerializableElementInterface> $children
+     * @param \SimpleSAML\XMLSecurity\XML\dsigmore\SignatureContext|null $signatureContext
      */
     public function __construct(
         protected AnyURIValue $Algorithm,
         protected ?HMACOutputLength $hmacOutputLength = null,
-        protected ?SignatureContext $signatureContext = null,
         array $children = [],
+        protected ?SignatureContext $signatureContext = null,
     ) {
         $alg = $Algorithm->getValue();
         Assert::oneOf(
@@ -144,7 +145,7 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
         Assert::maxCount($signatureContext, 1, TooManyElementsException::class);
 
         $children = array_diff(self::getChildElementsFromXML($xml), $signatureContext);
-        return new static($Algorithm, array_last($hmacOutputLength), array_last($signatureContext), $children);
+        return new static($Algorithm, array_last($hmacOutputLength), $children, array_last($signatureContext));
     }
 
 

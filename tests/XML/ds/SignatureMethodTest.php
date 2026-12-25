@@ -115,4 +115,16 @@ final class SignatureMethodTest extends TestCase
 
         $this->assertSame(C::SIG_ML_DSA_65, $signatureMethod->getAlgorithm()->getValue());
     }
+
+
+    public function testChildrenRemainThirdConstructorArgument(): void
+    {
+        $chunk = new Chunk(DOMDocumentFactory::fromString(
+            '<ssp:Chunk xmlns:ssp="urn:x-simplesamlphp:namespace">Some</ssp:Chunk>',
+        )->documentElement);
+        $signatureMethod = new SignatureMethod(AnyURIValue::fromString(C::SIG_RSA_SHA256), null, [$chunk]);
+
+        $this->assertCount(1, $signatureMethod->getElements());
+        $this->assertSame($chunk, $signatureMethod->getElements()[0]);
+    }
 }
