@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Key;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SimpleSAML\Assert\Assert;
 use SimpleSAML\XMLSecurity\Constants as C;
@@ -145,12 +146,16 @@ class X509Certificate implements KeyInterface
         $details = $this->getCertificateDetails();
         $validFrom = $details['validFrom_time_t'] ?? null;
         $validTo = $details['validTo_time_t'] ?? null;
-        $timestamp = $clock->now()->getTimestamp();
 
-        return is_int($validFrom)
-            && is_int($validTo)
-            && $timestamp >= $validFrom
-            && $timestamp <= $validTo;
+        if (!is_int($validFrom) || !is_int($validTo)) {
+            return false;
+        }
+
+        // Compare full instants so fractional seconds after notAfter are not treated as valid
+        $now = $clock->now();
+
+        return $now >= new DateTimeImmutable('@' . $validFrom)
+            && $now <= new DateTimeImmutable('@' . $validTo);
     }
 
 
