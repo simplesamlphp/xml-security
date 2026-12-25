@@ -4,8 +4,6 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
-### Added
-
 - Added XML Signature URI support for all ML-DSA and SLH-DSA parameter sets.
   Verification and signing use OpenSSL's digestless signature mode and require
   OpenSSL 3.5 or later.
