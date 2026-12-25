@@ -63,16 +63,23 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
             InvalidArgumentException::class,
         );
 
-        if ($signatureContext !== null) {
-            $contextAllowed = array_merge(
-                array_keys(C::$PQC_SIGNATURE_ALGORITHMS),
-                // add the EdDSA-with-context URIs when introduced, e.g.:
-                // [C::SIG_EDDSA_ED25519CTX, C::SIG_EDDSA_ED448CTX, …]
-            );
-
+        if ($hmacOutputLength !== null) {
             Assert::oneOf(
                 $alg,
-                $contextAllowed,
+                array_keys(C::$HMAC_DIGESTS),
+                'HMACOutputLength is not permitted with algorithm %s',
+                InvalidArgumentException::class,
+            );
+        }
+
+        if ($signatureContext !== null) {
+            Assert::oneOf(
+                $alg,
+                array_keys(
+                    C::$PQC_SIGNATURE_ALGORITHMS),
+                    // add the EdDSA-with-context URIs when introduced, e.g.:
+                    // [C::SIG_EDDSA_ED25519CTX, C::SIG_EDDSA_ED448CTX, …]
+                );
                 'SignatureContext is not permitted with algorithm %s',
                 InvalidArgumentException::class,
             );
