@@ -130,6 +130,38 @@ final class OpenSSLTest extends TestCase
 
 
     /**
+     * Test signing and verification with real ML-DSA and SLH-DSA keys.
+     */
+    public function testPqcSignAndVerify(): void
+    {
+        if (OPENSSL_VERSION_NUMBER < 0x30500000) {
+            $this->markTestSkipped('ML-DSA and SLH-DSA require OpenSSL 3.5 or later.');
+        }
+
+        $fixtures = [
+            C::SIG_ML_DSA_87 => 'mldsa_87',
+            C::SIG_SLH_DSA_SHA2_256S => 'slhdsa_256s',
+        ];
+
+        foreach ($fixtures as $algId => $fixture) {
+            $signingKey = PrivateKey::fromFile(
+                'file://' . dirname(__FILE__, 3) . '/resources/keys/' . $fixture . '.key',
+            );
+            $verifyingKey = PublicKey::fromFile(
+                'file://' . dirname(__FILE__, 3) . '/resources/keys/' . $fixture . '.pub',
+            );
+            $backend = new OpenSSL();
+            $backend->setSignaturePadding($algId);
+            $backend->setDigestAlg(C::DIGEST_NONE);
+
+            $signature = $backend->sign($signingKey, 'Signed text');
+            $this->assertTrue($backend->verify($verifyingKey, 'Signed text', $signature), $fixture);
+            $this->assertFalse($backend->verify($verifyingKey, 'Modified text', $signature), $fixture);
+        }
+    }
+
+
+    /**
      * Test encryption.
      */
     public function testEncrypt(): void
