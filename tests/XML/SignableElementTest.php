@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Test\XML;
 
+use Beste\Clock\FrozenClock;
 use Dom;
 use DOMException;
 use PHPUnit\Framework\TestCase;
@@ -299,7 +300,7 @@ final class SignableElementTest extends TestCase
         $certificate = PEMCertificatesMock::getCertificate(PEMCertificatesMock::SELFSIGNED_CERTIFICATE);
         $trustPolicy = new PinnedCertificateTrustPolicy([
             $certificate->getRawThumbprint(C::DIGEST_SHA256),
-        ]);
+        ], FrozenClock::fromUTC());
         $verified = CustomSignable::fromXML($customSignable->toXML())->verify(null, $trustPolicy);
 
         $signature = $customSignable->getSignature();

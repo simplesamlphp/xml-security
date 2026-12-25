@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Key;
 
+use DateTimeImmutable;
+use Psr\Clock\ClockInterface;
 use SimpleSAML\Assert\Assert;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
 use SimpleSAML\XMLSecurity\Exception\OpenSSLException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 
+use function is_int;
 use function openssl_pkey_get_details;
 use function openssl_pkey_get_public;
 use function openssl_x509_fingerprint;
@@ -130,6 +133,29 @@ class X509Certificate implements KeyInterface
     public function getCertificateDetails(): array
     {
         return $this->parsed;
+    }
+
+
+    /**
+     * Determine whether this certificate is within its validity period.
+     *
+     * @param \Psr\Clock\ClockInterface $clock Clock providing the time to check.
+     */
+    public function isValidAt(ClockInterface $clock): bool
+    {
+        $details = $this->getCertificateDetails();
+        $validFrom = $details['validFrom_time_t'] ?? null;
+        $validTo = $details['validTo_time_t'] ?? null;
+
+        if (!is_int($validFrom) || !is_int($validTo)) {
+            return false;
+        }
+
+        // Compare full instants so fractional seconds after notAfter are not treated as valid
+        $now = $clock->now();
+
+        return $now >= new DateTimeImmutable('@' . $validFrom)
+            && $now <= new DateTimeImmutable('@' . $validTo);
     }
 
 

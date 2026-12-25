@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\XML;
 
+use Psr\Clock\ClockInterface;
 use SimpleSAML\XMLSchema\Type\IDValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
@@ -60,6 +61,7 @@ interface SignedElementInterface extends CanonicalizableElementInterface
      *  verify the signature. If null, attempt to verify it with the KeyInfo information in the signature.
      * @param \SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy|null $trustPolicy The trust policy required when
      *  verifying with an X.509 certificate embedded in KeyInfo.
+     * @param \Psr\Clock\ClockInterface|null $clock Required when the verifier key is an X.509 certificate.
      * @return \SimpleSAML\XMLSecurity\XML\SignedElementInterface The object processed again from its canonicalised
      *  representation verified by the signature.
      *
@@ -68,10 +70,13 @@ interface SignedElementInterface extends CanonicalizableElementInterface
      * in the signature.
      * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if embedded certificate verification is
      *  attempted without a trust policy.
+     * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if the verifier key is an X.509 certificate
+     *  and no clock is supplied.
      * @throws \SimpleSAML\XMLSecurity\Exception\RuntimeException if the signature fails to validate.
      */
     public function verify(
         ?SignatureAlgorithmInterface $verifier = null,
         ?CertificateTrustPolicy $trustPolicy = null,
+        ?ClockInterface $clock = null,
     ): SignedElementInterface;
 }
