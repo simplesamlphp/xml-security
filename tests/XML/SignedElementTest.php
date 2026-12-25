@@ -307,7 +307,7 @@ final class SignedElementTest extends TestCase
 
         $trustPolicy = new PinnedCertificateTrustPolicy([
             $certificate->getRawThumbprint(C::DIGEST_SHA256),
-        ], FrozenClock::fromUTC());
+        ], FrozenClock::at(new DateTimeImmutable('2025-01-01T00:00:00+00:00')));
         $verified = $customSigned->verify(null, $trustPolicy);
         $this->assertInstanceOf(CustomSignable::class, $verified);
         $this->assertFalse($verified->isSigned());
