@@ -320,15 +320,16 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
      */
     public function setSignaturePadding(string $algId): void
     {
-        $padding = isset(C::$PQC_SIGNATURE_ALGORITHMS[$algId])
-            ? 0
-            : match ($algId) {
-                C::SIG_ECDSA_SHA1 => 0,
-                C::SIG_ECDSA_SHA224 => 0,
-                C::SIG_ECDSA_SHA256 => 0,
-                C::SIG_ECDSA_SHA384 => 0,
-                C::SIG_ECDSA_SHA512 => 0,
-
+        if (isset(C::$PQC_SIGNATURE_ALGORITHMS[$algId]) || in_array($algId, [
+            C::SIG_ECDSA_SHA1,
+            C::SIG_ECDSA_SHA224,
+            C::SIG_ECDSA_SHA256,
+            C::SIG_ECDSA_SHA384,
+            C::SIG_ECDSA_SHA512,
+        ], true)) {
+            $padding = 0;
+        } else {
+            $padding = match ($algId) {
                 C::SIG_RSA_PSS_SHA1 => OPENSSL_PKCS1_PSS_PADDING,
                 C::SIG_RSA_PSS_SHA224 => OPENSSL_PKCS1_PSS_PADDING,
                 C::SIG_RSA_PSS_SHA256 => OPENSSL_PKCS1_PSS_PADDING,
@@ -337,6 +338,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
 
                 default => OPENSSL_PKCS1_PADDING,
             };
+        }
 
         $this->sig_padding = $padding;
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Alg\Signature;
 
+use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
+use SimpleSAML\XMLSecurity\Backend\SignaturePadding;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Key\AsymmetricKey;
 
@@ -28,6 +30,18 @@ final class PQC extends AbstractSigner implements SignatureAlgorithmInterface
         string $algId,
     ) {
         parent::__construct($key, $algId, C::$PQC_SIGNATURE_ALGORITHMS[$algId]);
+    }
+
+
+    /**
+     * @inheritDoc
+     */
+    public function setBackend(?SignatureBackend $backend): void
+    {
+        parent::setBackend($backend);
+        if ($backend instanceof SignaturePadding) {
+            $backend->setSignaturePadding($this->algId);
+        }
     }
 
 

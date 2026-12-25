@@ -10,6 +10,7 @@ use SimpleSAML\XMLSecurity\Alg\Signature\PQC;
 use SimpleSAML\XMLSecurity\Alg\Signature\PrivateKeyAgentRSA;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
+use SimpleSAML\XMLSecurity\Backend\SignaturePadding;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\BlacklistedAlgorithmException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
@@ -81,6 +82,18 @@ final class SignatureAlgorithmFactoryTest extends TestCase
             $backend->expects($this->once())->method('setDigestAlg')->with($digest);
             $algorithm->setBackend($backend);
         }
+    }
+
+
+    public function testPQCReplacementBackendReceivesAlgorithm(): void
+    {
+        $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44);
+        $backend = $this->createMockForIntersectionOfInterfaces([SignatureBackend::class, SignaturePadding::class]);
+        $backend->expects($this->once())->method('setDigestAlg')->with(C::DIGEST_NONE);
+        $backend->expects($this->once())->method('setSignaturePadding')->with(C::SIG_ML_DSA_44);
+
+        $algorithm->setBackend($backend);
+        $algorithm->setBackend(null);
     }
 
 
