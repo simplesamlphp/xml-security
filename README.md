@@ -322,8 +322,9 @@ as `Beste\Clock\SystemClock`; use `Beste\Clock\FrozenClock` for deterministic
 validity checks.
 If an explicit verifier is built with a
 `Key\X509Certificate`, its validity period is also checked during verification.
-Bare public keys have no certificate validity metadata to check. Applications
-using a CA-based PKI should supply their own
+Pass a clock as the third argument to `verify()` when using an explicit
+certificate verifier. Bare public keys have no certificate validity metadata
+to check. Applications using a CA-based PKI should supply their own
 `CertificateTrustPolicy` implementation to enforce chain validation and any
 required identity, key-usage, or revocation checks. Passing an explicit
 verifier key to `verify($verifier)` remains the recommended approach when the

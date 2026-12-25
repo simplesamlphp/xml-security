@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SimpleSAML\XMLSecurity\XML;
 
 use Dom;
+use Psr\Clock\ClockInterface;
 use SimpleSAML\Assert\Assert;
 use SimpleSAML\XML\DOMDocumentFactory;
 use SimpleSAML\XMLSchema\Exception\TooManyElementsException;
@@ -214,19 +215,27 @@ trait SignedElementTrait
      * signature we can verify. An exception is thrown if the signature
      * validation fails.
      *
-     * @param \SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface|null $verifier The verifier to use to
-     * verify the signature. If null, attempt to verify it with the KeyInfo information in the signature.
-     * @param \SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy|null $trustPolicy The trust policy required when
-     *  verifying with an X.509 certificate embedded in KeyInfo.
+     * @param \SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface $verifier The verifier to use.
+     * @param \Psr\Clock\ClockInterface|null $clock Required when the verifier key is an X.509 certificate.
      *
      * @return \SimpleSAML\XMLSecurity\XML\SignedElementInterface The Signed element if it was verified.
      */
     #[\NoDiscard]
-    private function verifyInternal(SignatureAlgorithmInterface $verifier): SignedElementInterface
-    {
+    private function verifyInternal(
+        SignatureAlgorithmInterface $verifier,
+        ?ClockInterface $clock = null,
+    ): SignedElementInterface {
         $key = $verifier->getKey();
-        if ($key instanceof Key\X509Certificate && !$key->isValidAt()) {
-            throw new SignatureVerificationFailedException('Certificate is not currently valid.');
+        if ($key instanceof Key\X509Certificate) {
+            if ($clock === null) {
+                throw new InvalidArgumentException(
+                    'A clock must be supplied when verifying with an X.509 certificate key.',
+                );
+            }
+
+            if (!$key->isValidAt($clock)) {
+                throw new SignatureVerificationFailedException('Certificate is not currently valid.');
+            }
         }
 
         /** @var \SimpleSAML\XMLSecurity\XML\ds\Signature $this->signature */
@@ -290,6 +299,9 @@ trait SignedElementTrait
      *
      * @param \SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface|null $verifier The verifier to use to
      *  verify the signature. If null, attempt to verify it with the KeyInfo information in the signature.
+     * @param \SimpleSAML\XMLSecurity\Trust\CertificateTrustPolicy|null $trustPolicy The trust policy required when
+     *  verifying with an X.509 certificate embedded in KeyInfo.
+     * @param \Psr\Clock\ClockInterface|null $clock Required when the verifier key is an X.509 certificate.
      * @return \SimpleSAML\XMLSecurity\XML\SignedElementInterface The object processed again from its canonicalised
      *  representation verified by the signature.
      *
@@ -298,12 +310,15 @@ trait SignedElementTrait
      * in the signature.
      * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if embedded certificate verification is
      *  attempted without a trust policy.
+     * @throws \SimpleSAML\XMLSecurity\Exception\InvalidArgumentException if the verifier key is an X.509 certificate
+     *  and no clock is supplied.
      * @throws \SimpleSAML\XMLSecurity\Exception\RuntimeException if the signature fails to verify.
      */
     #[\NoDiscard]
     public function verify(
         ?SignatureAlgorithmInterface $verifier = null,
         ?CertificateTrustPolicy $trustPolicy = null,
+        ?ClockInterface $clock = null,
     ): SignedElementInterface {
         if (!$this->isSigned()) {
             throw new NoSignatureFoundException();
@@ -325,7 +340,7 @@ trait SignedElementTrait
                 SignatureVerificationFailedException::class,
             );
 
-            return $this->verifyInternal($verifier);
+            return $this->verifyInternal($verifier, $clock);
         }
 
         if ($trustPolicy === null) {

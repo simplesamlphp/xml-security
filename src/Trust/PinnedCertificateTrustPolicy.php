@@ -57,8 +57,7 @@ final class PinnedCertificateTrustPolicy implements CertificateTrustPolicy
 
     public function isTrusted(X509Certificate $certificate): bool
     {
-        $now = $this->clock->now()->getTimestamp();
-        if (!$certificate->isValidAt($now)) {
+        if (!$certificate->isValidAt($this->clock)) {
             return false;
         }
 

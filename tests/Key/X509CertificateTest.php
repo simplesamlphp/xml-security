@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SimpleSAML\XMLSecurity\Test\Key;
 
+use Beste\Clock\FrozenClock;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SimpleSAML\XMLSecurity\Alg\KeyTransport\KeyTransportAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
@@ -83,10 +85,18 @@ final class X509CertificateTest extends TestCase
         $this->assertIsInt($details['validFrom_time_t']);
         $this->assertIsInt($details['validTo_time_t']);
 
-        $this->assertTrue(self::$c->isValidAt($details['validFrom_time_t']));
-        $this->assertTrue(self::$c->isValidAt($details['validTo_time_t']));
-        $this->assertFalse(self::$c->isValidAt($details['validFrom_time_t'] - 1));
-        $this->assertFalse(self::$c->isValidAt($details['validTo_time_t'] + 1));
+        $this->assertTrue(self::$c->isValidAt(
+            FrozenClock::at(new DateTimeImmutable('@' . $details['validFrom_time_t'])),
+        ));
+        $this->assertTrue(self::$c->isValidAt(
+            FrozenClock::at(new DateTimeImmutable('@' . $details['validTo_time_t'])),
+        ));
+        $this->assertFalse(self::$c->isValidAt(
+            FrozenClock::at(new DateTimeImmutable('@' . ($details['validFrom_time_t'] - 1))),
+        ));
+        $this->assertFalse(self::$c->isValidAt(
+            FrozenClock::at(new DateTimeImmutable('@' . ($details['validTo_time_t'] + 1))),
+        ));
     }
 
 
