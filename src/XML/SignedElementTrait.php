@@ -224,6 +224,11 @@ trait SignedElementTrait
     #[\NoDiscard]
     private function verifyInternal(SignatureAlgorithmInterface $verifier): SignedElementInterface
     {
+        $key = $verifier->getKey();
+        if ($key instanceof Key\X509Certificate && !$key->isValidAt()) {
+            throw new SignatureVerificationFailedException('Certificate is not currently valid.');
+        }
+
         /** @var \SimpleSAML\XMLSecurity\XML\ds\Signature $this->signature */
         $signedInfo = $this->getSignature()->getSignedInfo();
         $c14nAlg = $signedInfo->getCanonicalizationMethod()->getAlgorithm();

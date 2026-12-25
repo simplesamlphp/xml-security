@@ -316,7 +316,10 @@ $verified = $myObject->verify(null, $trustPolicy);
 ```
 
 The pin policy accepts only the pinned certificate while it is within its
-validity period. Applications using a CA-based PKI should supply their own
+validity period. If an explicit verifier is built with a
+`Key\X509Certificate`, its validity period is also checked during verification.
+Bare public keys have no certificate validity metadata to check. Applications
+using a CA-based PKI should supply their own
 `CertificateTrustPolicy` implementation to enforce chain validation and any
 required identity, key-usage, or revocation checks. Passing an explicit
 verifier key to `verify($verifier)` remains the recommended approach when the

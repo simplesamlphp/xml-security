@@ -20,11 +20,27 @@ final class PinnedCertificateTrustPolicyTest extends TestCase
     public function testTrustsPinnedCurrentlyValidCertificate(): void
     {
         $certificate = PEMCertificatesMock::getCertificate(PEMCertificatesMock::SELFSIGNED_CERTIFICATE);
+        $details = $certificate->getCertificateDetails();
+        $this->assertIsInt($details['validFrom_time_t']);
         $policy = new PinnedCertificateTrustPolicy([
             $certificate->getRawThumbprint(C::DIGEST_SHA256),
-        ]);
+        ], static fn (): int => $details['validFrom_time_t'] + 1);
 
         $this->assertTrue($policy->isTrusted($certificate));
+    }
+
+
+    public function testDoesNotTrustExpiredCertificateAtInjectedTime(): void
+    {
+        $certificate = PEMCertificatesMock::getCertificate(PEMCertificatesMock::SELFSIGNED_CERTIFICATE);
+        $details = $certificate->getCertificateDetails();
+        $this->assertIsInt($details['validTo_time_t']);
+        $policy = new PinnedCertificateTrustPolicy(
+            [$certificate->getRawThumbprint(C::DIGEST_SHA256)],
+            static fn (): int => $details['validTo_time_t'] + 1,
+        );
+
+        $this->assertFalse($policy->isTrusted($certificate));
     }
 
 

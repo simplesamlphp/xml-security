@@ -75,6 +75,22 @@ final class X509CertificateTest extends TestCase
 
 
     /**
+     * Test certificate validity checks at and outside the validity period boundaries.
+     */
+    public function testIsValidAt(): void
+    {
+        $details = self::$c->getCertificateDetails();
+        $this->assertIsInt($details['validFrom_time_t']);
+        $this->assertIsInt($details['validTo_time_t']);
+
+        $this->assertTrue(self::$c->isValidAt($details['validFrom_time_t']));
+        $this->assertTrue(self::$c->isValidAt($details['validTo_time_t']));
+        $this->assertFalse(self::$c->isValidAt($details['validFrom_time_t'] - 1));
+        $this->assertFalse(self::$c->isValidAt($details['validTo_time_t'] + 1));
+    }
+
+
+    /**
      * Test thumbprint generation from a certificate.
      */
     public function testGetRawThumbprint(): void

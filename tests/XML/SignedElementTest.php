@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use SimpleSAML\XML\DOMDocumentFactory;
 use SimpleSAML\XMLSchema\Type\Base64BinaryValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
+use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmInterface;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
@@ -129,6 +130,38 @@ final class SignedElementTest extends TestCase
             strval($verified),
         );
         $this->assertEquals($certificate->getPublicKey(), $verified->getVerifyingKey());
+    }
+
+
+    /**
+     * Test that an expired certificate supplied as the verifier key is rejected.
+     */
+    public function testVerifyingWithExpiredCertificateKeyFails(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+        $verifier = $this->createVerifierWithCertificateValidityOverrides([
+            'validTo_time_t' => time() - 1,
+        ]);
+
+        $this->expectException(SignatureVerificationFailedException::class);
+        $this->expectExceptionMessage('Certificate is not currently valid.');
+        (void)$customSigned->verify($verifier);
+    }
+
+
+    /**
+     * Test that a certificate supplied as the verifier key is rejected before its validity period.
+     */
+    public function testVerifyingWithNotYetValidCertificateKeyFails(): void
+    {
+        $customSigned = CustomSignable::fromXML($this->signedDocument);
+        $verifier = $this->createVerifierWithCertificateValidityOverrides([
+            'validFrom_time_t' => time() + 60,
+        ]);
+
+        $this->expectException(SignatureVerificationFailedException::class);
+        $this->expectExceptionMessage('Certificate is not currently valid.');
+        (void)$customSigned->verify($verifier);
     }
 
 
@@ -599,5 +632,34 @@ final class SignedElementTest extends TestCase
         $signatureValueNodes[0]->textContent = base64_encode($signer->sign($canonicalSignedInfo));
 
         return CustomSignable::fromXML($doc->documentElement);
+    }
+
+
+    /**
+     * Create a verifier that retains an X.509 certificate key with overridden validity timestamps.
+     *
+     * @param array{validFrom_time_t?: int, validTo_time_t?: int} $validityOverrides
+     */
+    private function createVerifierWithCertificateValidityOverrides(
+        array $validityOverrides,
+    ): SignatureAlgorithmInterface {
+        $certificate = new class ($this->certificate) extends X509Certificate {
+            /** @var array{validFrom_time_t?: int, validTo_time_t?: int} */
+            public array $validityOverrides = [];
+
+
+            public function getCertificateDetails(): array
+            {
+                return array_replace(parent::getCertificateDetails(), $this->validityOverrides);
+            }
+        };
+        $certificate->validityOverrides = $validityOverrides;
+
+        $verifier = $this->createMock(SignatureAlgorithmInterface::class);
+        $verifier->method('getAlgorithmId')->willReturn(C::SIG_RSA_SHA256);
+        $verifier->method('getKey')->willReturn($certificate);
+        $verifier->expects($this->never())->method('verify');
+
+        return $verifier;
     }
 }

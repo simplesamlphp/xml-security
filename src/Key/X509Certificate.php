@@ -10,10 +10,12 @@ use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
 use SimpleSAML\XMLSecurity\Exception\OpenSSLException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 
+use function is_int;
 use function openssl_pkey_get_details;
 use function openssl_pkey_get_public;
 use function openssl_x509_fingerprint;
 use function openssl_x509_parse;
+use function time;
 
 /**
  * A class modeling X509 certificates.
@@ -130,6 +132,25 @@ class X509Certificate implements KeyInterface
     public function getCertificateDetails(): array
     {
         return $this->parsed;
+    }
+
+
+    /**
+     * Determine whether this certificate is within its validity period.
+     *
+     * @param int|null $timestamp The time to check, or the current time if omitted.
+     */
+    public function isValidAt(?int $timestamp = null): bool
+    {
+        $details = $this->getCertificateDetails();
+        $validFrom = $details['validFrom_time_t'] ?? null;
+        $validTo = $details['validTo_time_t'] ?? null;
+        $timestamp ??= time();
+
+        return is_int($validFrom)
+            && is_int($validTo)
+            && $timestamp >= $validFrom
+            && $timestamp <= $validTo;
     }
 
 
