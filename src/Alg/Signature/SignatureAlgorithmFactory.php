@@ -43,6 +43,7 @@ final class SignatureAlgorithmFactory
      */
     private const array SUPPORTED_DEFAULTS = [
         ECDSA::class,
+        PQC::class,
         RSA::class,
         HMAC::class,
     ];

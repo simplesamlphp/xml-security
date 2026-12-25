@@ -6,11 +6,14 @@ namespace SimpleSAML\XMLSecurity\Test\Alg\Signature;
 
 use PHPUnit\Framework\TestCase;
 use SimpleSAML\XMLSecurity\Alg\Signature\HMAC;
+use SimpleSAML\XMLSecurity\Alg\Signature\PQC;
 use SimpleSAML\XMLSecurity\Alg\Signature\PrivateKeyAgentRSA;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
+use SimpleSAML\XMLSecurity\Backend\SignaturePadding;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\BlacklistedAlgorithmException;
+use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
 use SimpleSAML\XMLSecurity\Key\KeyInterface;
 use SimpleSAML\XMLSecurity\Key\PublicKey;
@@ -63,6 +66,51 @@ final class SignatureAlgorithmFactoryTest extends TestCase
             $alg = $factory->getAlgorithm($signature, self::$pkey);
             $this->assertEquals($digest, $alg->getDigest());
         }
+    }
+
+
+    public function testGetPQCAlgorithms(): void
+    {
+        $factory = new SignatureAlgorithmFactory([]);
+
+        foreach (C::$PQC_SIGNATURE_ALGORITHMS as $signature => $digest) {
+            $algorithm = $factory->getAlgorithm($signature, self::$pkey);
+            $this->assertInstanceOf(PQC::class, $algorithm);
+            $this->assertSame($signature, $algorithm->getAlgorithmId());
+            $this->assertSame(C::DIGEST_SHA256, $algorithm->getDigest());
+
+            $backend = $this->createMock(SignatureBackend::class);
+            $backend->expects($this->once())->method('setDigestAlg')->with($digest);
+            $algorithm->setBackend($backend);
+        }
+    }
+
+
+    public function testPqcConfigurableReferenceDigest(): void
+    {
+        // Direct construction – the only way to pass a non-default digest today
+        $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44, C::DIGEST_SHA512);
+
+        $this->assertSame(C::DIGEST_SHA512, $algorithm->getDigest());
+    }
+
+
+    public function testPqcRejectsNonEmptyContext(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new PQC(self::$pkey, C::SIG_ML_DSA_44, C::DIGEST_SHA256, '0');
+    }
+
+
+    public function testPQCReplacementBackendReceivesAlgorithm(): void
+    {
+        $algorithm = new PQC(self::$pkey, C::SIG_ML_DSA_44);
+        $backend = $this->createMockForIntersectionOfInterfaces([SignatureBackend::class, SignaturePadding::class]);
+        $backend->expects($this->once())->method('setDigestAlg')->with(C::DIGEST_NONE);
+        $backend->expects($this->once())->method('setSignaturePadding')->with(C::SIG_ML_DSA_44);
+
+        $algorithm->setBackend($backend);
+        $algorithm->setBackend(null);
     }
 
 
@@ -204,5 +252,28 @@ final class SignatureAlgorithmFactoryTest extends TestCase
         $factory = new SignatureAlgorithmFactory([C::SIG_RSA_SHA256]);
         $this->expectException(BlacklistedAlgorithmException::class);
         $factory->getAlgorithm(C::SIG_RSA_SHA256, self::$pkey);
+    }
+
+
+    public function testPqcRejectsMismatchedKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        // Use an Ed25519 or RSA key with an ML-DSA URI
+        new PQC($ed25519Key, C::SIG_ML_DSA_44);
+    }
+
+
+    public function testPqcAcceptsMatchingKey(): void
+    {
+        // Only runs on OpenSSL ≥ 3.5 with real fixtures
+        $alg = new PQC($mldsa87Key, C::SIG_ML_DSA_87);
+        $this->assertSame(C::SIG_ML_DSA_87, $alg->getAlgorithmId());
+    }
+
+
+    public function testConfigurableReferenceDigest(): void
+    {
+        $alg = new PQC($key, C::SIG_ML_DSA_44, C::DIGEST_SHA384);
+        $this->assertSame(C::DIGEST_SHA384, $alg->getDigest());
     }
 }

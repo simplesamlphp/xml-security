@@ -15,6 +15,7 @@ use SimpleSAML\XMLSchema\Type\AnyURIValue;
 use SimpleSAML\XMLSchema\XML\Constants\NS;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
+use SimpleSAML\XMLSecurity\XML\dsigmore\SignatureContext;
 
 use function array_keys;
 use function array_last;
@@ -35,6 +36,10 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
     /** The namespace-attribute for the xs:any element */
     public const string XS_ANY_ELT_NAMESPACE = NS::OTHER;
 
+    public const array XS_ANY_ELT_EXCLUSIONS = [
+        [SignatureContext::NS, 'SignatureContext'],
+    ];
+
 
     /**
      * Initialize a SignatureMethod element.
@@ -42,22 +47,51 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
      * @param \SimpleSAML\XMLSchema\Type\AnyURIValue $Algorithm
      * @param \SimpleSAML\XMLSecurity\XML\ds\HMACOutputLength|null $hmacOutputLength
      * @param array<\SimpleSAML\XML\SerializableElementInterface> $children
+     * @param \SimpleSAML\XMLSecurity\XML\dsigmore\SignatureContext|null $signatureContext
      */
     public function __construct(
         protected AnyURIValue $Algorithm,
         protected ?HMACOutputLength $hmacOutputLength = null,
         array $children = [],
+        protected ?SignatureContext $signatureContext = null,
     ) {
+        $alg = $Algorithm->getValue();
         Assert::oneOf(
-            $Algorithm->getValue(),
+            $alg,
             array_merge(
                 array_keys(C::$ECDSA_DIGESTS),
+                array_keys(C::$PQC_SIGNATURE_ALGORITHMS),
                 array_keys(C::$RSA_DIGESTS),
                 array_keys(C::$HMAC_DIGESTS),
             ),
             'Invalid signature method: %s',
             InvalidArgumentException::class,
         );
+
+        if ($hmacOutputLength !== null) {
+            Assert::oneOf(
+                $alg,
+                array_keys(C::$HMAC_DIGESTS),
+                'HMACOutputLength is not permitted with algorithm %s',
+                InvalidArgumentException::class,
+            );
+        }
+
+        if ($signatureContext !== null) {
+            Assert::oneOf(
+                $alg,
+                array_keys(
+                    C::$PQC_SIGNATURE_ALGORITHMS,
+                    // add the EdDSA-with-context URIs when introduced, e.g.:
+                    // [C::SIG_EDDSA_ED25519CTX, C::SIG_EDDSA_ED448CTX, …]
+                ),
+                'SignatureContext is not permitted with algorithm %s',
+                InvalidArgumentException::class,
+            );
+            if ($signatureContext->getRawContext() !== '') {
+                throw new InvalidArgumentException('Non-empty signature contexts are not supported.');
+            }
+        }
 
         $this->setElements($children);
     }
@@ -86,6 +120,17 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
 
 
     /**
+     * Collect the value of the signatureContext-property
+     *
+     * @return \SimpleSAML\XMLSecurity\XML\dsigmore\SignatureContext|null
+     */
+    public function getSignatureContext(): ?SignatureContext
+    {
+        return $this->signatureContext;
+    }
+
+
+    /**
      * Convert XML into a SignatureMethod
      *
      * @param \Dom\Element $xml The XML element we should load
@@ -103,7 +148,11 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
         $hmacOutputLength = HMACOutputLength::getChildrenOfClass($xml);
         Assert::maxCount($hmacOutputLength, 1, TooManyElementsException::class);
 
-        return new static($Algorithm, array_last($hmacOutputLength), self::getChildElementsFromXML($xml));
+        $signatureContext = SignatureContext::getChildrenOfClass($xml);
+        Assert::maxCount($signatureContext, 1, TooManyElementsException::class);
+
+        $children = self::getChildElementsFromXML($xml);
+        return new static($Algorithm, array_last($hmacOutputLength), $children, array_last($signatureContext));
     }
 
 
@@ -122,6 +171,8 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
         foreach ($this->getElements() as $elt) {
             $elt->toXML($e);
         }
+
+        $this->getSignatureContext()?->toXML($e);
 
         return $e;
     }
