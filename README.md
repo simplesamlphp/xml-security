@@ -318,7 +318,8 @@ $verified = $myObject->verify(null, $trustPolicy);
 
 The pin policy accepts only the pinned certificate while it is within its
 validity period. It requires a `Psr\Clock\ClockInterface` implementation, such
-as `Beste\Clock\SystemClock`; use `Beste\Clock\FrozenClock` for deterministic
+as `Beste\Clock\SystemClock` (install it with `composer require beste/clock`);
+use `Beste\Clock\FrozenClock` for deterministic
 validity checks.
 If an explicit verifier is built with a
 `Key\X509Certificate`, its validity period is also checked during verification.
