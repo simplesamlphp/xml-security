@@ -52,6 +52,7 @@ final class SignatureMethod extends AbstractDsElement implements SchemaValidatab
             $Algorithm->getValue(),
             array_merge(
                 array_keys(C::$ECDSA_DIGESTS),
+                array_keys(C::$PQC_SIGNATURE_ALGORITHMS),
                 array_keys(C::$RSA_DIGESTS),
                 array_keys(C::$HMAC_DIGESTS),
             ),

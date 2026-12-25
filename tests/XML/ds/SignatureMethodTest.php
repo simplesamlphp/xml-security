@@ -107,4 +107,12 @@ final class SignatureMethodTest extends TestCase
         $this->assertCount(1, $signatureMethodElements);
         $this->assertEquals('ssp:Chunk', $signatureMethodElements[0]->tagName);
     }
+
+
+    public function testAcceptsPQCAlgorithm(): void
+    {
+        $signatureMethod = new SignatureMethod(AnyURIValue::fromString(C::SIG_ML_DSA_65));
+
+        $this->assertSame(C::SIG_ML_DSA_65, $signatureMethod->getAlgorithm()->getValue());
+    }
 }

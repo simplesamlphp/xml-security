@@ -53,6 +53,8 @@ class Constants extends \SimpleSAML\XML\Constants
 
     public const string DIGEST_RIPEMD160 = 'http://www.w3.org/2001/04/xmlenc#ripemd160';
 
+    public const string DIGEST_NONE = 'none';
+
     /**
      * Padding schemas
      */
@@ -128,6 +130,41 @@ class Constants extends \SimpleSAML\XML\Constants
     public const string SIG_ECDSA_SHA384 = 'http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384';
 
     public const string SIG_ECDSA_SHA512 = 'http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha512';
+
+    /**
+     * ML-DSA and SLH-DSA signature algorithms
+     */
+    private const string SIG_PQC_NAMESPACE = 'http://www.w3.org/2026/08/xmldsig-more#';
+
+    public const string SIG_ML_DSA_44 = self::SIG_PQC_NAMESPACE . 'ml-dsa-44';
+
+    public const string SIG_ML_DSA_65 = self::SIG_PQC_NAMESPACE . 'ml-dsa-65';
+
+    public const string SIG_ML_DSA_87 = self::SIG_PQC_NAMESPACE . 'ml-dsa-87';
+
+    public const string SIG_SLH_DSA_SHA2_128S = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-128s';
+
+    public const string SIG_SLH_DSA_SHA2_128F = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-128f';
+
+    public const string SIG_SLH_DSA_SHA2_192S = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-192s';
+
+    public const string SIG_SLH_DSA_SHA2_192F = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-192f';
+
+    public const string SIG_SLH_DSA_SHA2_256S = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-256s';
+
+    public const string SIG_SLH_DSA_SHA2_256F = self::SIG_PQC_NAMESPACE . 'slh-dsa-sha2-256f';
+
+    public const string SIG_SLH_DSA_SHAKE_128S = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-128s';
+
+    public const string SIG_SLH_DSA_SHAKE_128F = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-128f';
+
+    public const string SIG_SLH_DSA_SHAKE_192S = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-192s';
+
+    public const string SIG_SLH_DSA_SHAKE_192F = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-192f';
+
+    public const string SIG_SLH_DSA_SHAKE_256S = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-256s';
+
+    public const string SIG_SLH_DSA_SHAKE_256F = self::SIG_PQC_NAMESPACE . 'slh-dsa-shake-256f';
 
     /**
      * HMAC Signature algorithms
@@ -260,6 +297,25 @@ class Constants extends \SimpleSAML\XML\Constants
         self::SIG_ECDSA_SHA256 => self::DIGEST_SHA256,
         self::SIG_ECDSA_SHA384 => self::DIGEST_SHA384,
         self::SIG_ECDSA_SHA512 => self::DIGEST_SHA512,
+    ];
+
+    /** @var array<string, string> */
+    public static array $PQC_SIGNATURE_ALGORITHMS = [
+        self::SIG_ML_DSA_44 => self::DIGEST_NONE,
+        self::SIG_ML_DSA_65 => self::DIGEST_NONE,
+        self::SIG_ML_DSA_87 => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_128S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_128F => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_192S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_192F => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_256S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHA2_256F => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_128S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_128F => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_192S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_192F => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_256S => self::DIGEST_NONE,
+        self::SIG_SLH_DSA_SHAKE_256F => self::DIGEST_NONE,
     ];
 
     /** @var array<string, string> */

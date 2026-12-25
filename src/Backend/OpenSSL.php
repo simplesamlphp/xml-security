@@ -38,7 +38,7 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
 
 
     // digital signature options
-    protected string $digest;
+    protected int|string $digest;
 
     // signature padding method
     protected int $sig_padding = OPENSSL_PKCS1_PADDING;
@@ -320,21 +320,23 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
      */
     public function setSignaturePadding(string $algId): void
     {
-        $padding = match ($algId) {
-            C::SIG_ECDSA_SHA1 => 0,
-            C::SIG_ECDSA_SHA224 => 0,
-            C::SIG_ECDSA_SHA256 => 0,
-            C::SIG_ECDSA_SHA384 => 0,
-            C::SIG_ECDSA_SHA512 => 0,
+        $padding = isset(C::$PQC_SIGNATURE_ALGORITHMS[$algId])
+            ? 0
+            : match ($algId) {
+                C::SIG_ECDSA_SHA1 => 0,
+                C::SIG_ECDSA_SHA224 => 0,
+                C::SIG_ECDSA_SHA256 => 0,
+                C::SIG_ECDSA_SHA384 => 0,
+                C::SIG_ECDSA_SHA512 => 0,
 
-            C::SIG_RSA_PSS_SHA1 => OPENSSL_PKCS1_PSS_PADDING,
-            C::SIG_RSA_PSS_SHA224 => OPENSSL_PKCS1_PSS_PADDING,
-            C::SIG_RSA_PSS_SHA256 => OPENSSL_PKCS1_PSS_PADDING,
-            C::SIG_RSA_PSS_SHA384 => OPENSSL_PKCS1_PSS_PADDING,
-            C::SIG_RSA_PSS_SHA512 => OPENSSL_PKCS1_PSS_PADDING,
+                C::SIG_RSA_PSS_SHA1 => OPENSSL_PKCS1_PSS_PADDING,
+                C::SIG_RSA_PSS_SHA224 => OPENSSL_PKCS1_PSS_PADDING,
+                C::SIG_RSA_PSS_SHA256 => OPENSSL_PKCS1_PSS_PADDING,
+                C::SIG_RSA_PSS_SHA384 => OPENSSL_PKCS1_PSS_PADDING,
+                C::SIG_RSA_PSS_SHA512 => OPENSSL_PKCS1_PSS_PADDING,
 
-            default => OPENSSL_PKCS1_PADDING,
-        };
+                default => OPENSSL_PKCS1_PADDING,
+            };
 
         $this->sig_padding = $padding;
     }
@@ -349,6 +351,11 @@ final class OpenSSL implements EncryptionBackend, OAEPParametersAware, Signature
      */
     public function setDigestAlg(string $digest): void
     {
+        if ($digest === C::DIGEST_NONE) {
+            $this->digest = 0;
+            return;
+        }
+
         if (!isset(C::$DIGEST_ALGORITHMS[$digest])) {
             throw new InvalidArgumentException('Unknown digest or non-cryptographic hash function.');
         }

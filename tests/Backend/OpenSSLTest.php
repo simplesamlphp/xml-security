@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 use PHPUnit\Framework\TestCase;
 use SimpleSAML\XMLSecurity\Backend\OpenSSL;
 use SimpleSAML\XMLSecurity\Constants as C;
+use SimpleSAML\XMLSecurity\CryptoEncoding\PEM;
 use SimpleSAML\XMLSecurity\Exception\InvalidArgumentException;
 use SimpleSAML\XMLSecurity\Exception\RuntimeException;
 use SimpleSAML\XMLSecurity\Exception\UnsupportedAlgorithmException;
@@ -18,6 +19,9 @@ use SimpleSAML\XMLSecurity\Key\SymmetricKey;
 use function bin2hex;
 use function dirname;
 use function hex2bin;
+use function openssl_pkey_export;
+use function openssl_pkey_get_details;
+use function openssl_pkey_new;
 
 /**
  * Tests for SimpleSAML\XMLSecurity\Backend\OpenSSL.
@@ -97,6 +101,31 @@ final class OpenSSLTest extends TestCase
         $wrongSig = self::VALIDSIG;
         $wrongSig[10] = '6';
         $this->assertFalse(self::$backend->verify(self::$pubKey, 'Signed text', hex2bin($wrongSig)));
+    }
+
+
+    /**
+     * Digestless signatures must be passed to OpenSSL without a digest algorithm.
+     */
+    public function testDigestlessSignAndVerify(): void
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_ED25519]);
+        $this->assertNotFalse($key);
+        $privateKey = '';
+        $this->assertTrue(openssl_pkey_export($key, $privateKey));
+        $details = openssl_pkey_get_details($key);
+        $this->assertIsArray($details);
+        $this->assertArrayHasKey('key', $details);
+        $this->assertIsString($details['key']);
+        $signingKey = new PrivateKey(PEM::fromString($privateKey));
+        $verifyingKey = new PublicKey(PEM::fromString($details['key']));
+        $backend = new OpenSSL();
+        $backend->setSignaturePadding(C::SIG_ML_DSA_44);
+        $backend->setDigestAlg(C::DIGEST_NONE);
+
+        $signature = $backend->sign($signingKey, 'Signed text');
+        $this->assertTrue($backend->verify($verifyingKey, 'Signed text', $signature));
+        $this->assertFalse($backend->verify($verifyingKey, 'Modified text', $signature));
     }
 
 

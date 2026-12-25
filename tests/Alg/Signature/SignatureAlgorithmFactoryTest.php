@@ -6,6 +6,7 @@ namespace SimpleSAML\XMLSecurity\Test\Alg\Signature;
 
 use PHPUnit\Framework\TestCase;
 use SimpleSAML\XMLSecurity\Alg\Signature\HMAC;
+use SimpleSAML\XMLSecurity\Alg\Signature\PQC;
 use SimpleSAML\XMLSecurity\Alg\Signature\PrivateKeyAgentRSA;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
 use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
@@ -62,6 +63,19 @@ final class SignatureAlgorithmFactoryTest extends TestCase
         foreach (C::$RSA_DIGESTS as $signature => $digest) {
             $alg = $factory->getAlgorithm($signature, self::$pkey);
             $this->assertEquals($digest, $alg->getDigest());
+        }
+    }
+
+
+    public function testGetPQCAlgorithms(): void
+    {
+        $factory = new SignatureAlgorithmFactory([]);
+
+        foreach (C::$PQC_SIGNATURE_ALGORITHMS as $signature => $digest) {
+            $algorithm = $factory->getAlgorithm($signature, self::$pkey);
+            $this->assertInstanceOf(PQC::class, $algorithm);
+            $this->assertSame($signature, $algorithm->getAlgorithmId());
+            $this->assertSame($digest, $algorithm->getDigest());
         }
     }
 
