@@ -21,9 +21,9 @@ recommend using the main interfaces.
 
 ## Signature API
 
-The default OpenSSL backend supports ECDSA and the XML Signature ML-DSA and
-SLH-DSA algorithms. ML-DSA and SLH-DSA require OpenSSL 3.5 or later and use the
-algorithms' default empty signing context.
+The default OpenSSL backend supports the XML Signature ML-DSA and SLH-DSA
+algorithms. These require OpenSSL 3.5 or later and use the algorithms' default
+empty signing context.
 
 The XML signature API consists mainly of two interfaces:
 
