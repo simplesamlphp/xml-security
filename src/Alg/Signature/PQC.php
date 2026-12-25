@@ -32,6 +32,15 @@ final class PQC extends AbstractSigner implements SignatureAlgorithmInterface
 
 
     /**
+     * @inheritDoc
+     */
+    public function getDigest(): string
+    {
+        return C::DIGEST_SHA256;
+    }
+
+
+    /**
      * @return string[]
      */
     public static function getSupportedAlgorithms(): array

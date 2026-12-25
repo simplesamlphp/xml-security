@@ -11,8 +11,10 @@ use SimpleSAML\XML\DOMDocumentFactory;
 use SimpleSAML\XML\TestUtils\SerializableElementTestTrait;
 use SimpleSAML\XMLSchema\Type\Base64BinaryValue;
 use SimpleSAML\XMLSecurity\Alg\Signature\SignatureAlgorithmFactory;
+use SimpleSAML\XMLSecurity\Backend\SignatureBackend;
 use SimpleSAML\XMLSecurity\Constants as C;
 use SimpleSAML\XMLSecurity\Exception\RuntimeException;
+use SimpleSAML\XMLSecurity\Key\KeyInterface;
 use SimpleSAML\XMLSecurity\Key\PrivateKey;
 use SimpleSAML\XMLSecurity\Test\XML\CustomSignable;
 use SimpleSAML\XMLSecurity\TestUtils\PEMCertificatesMock;
@@ -315,6 +317,39 @@ final class SignableElementTest extends TestCase
         $this->assertInstanceOf(CustomSignable::class, $verified);
         $this->assertFalse($verified->isSigned());
 
+        $this->assertEquals(
+            '<ssp:CustomSignable xmlns:ssp="urn:x-simplesamlphp:namespace">'
+            . '<ssp:Chunk>Some</ssp:Chunk></ssp:CustomSignable>',
+            strval($verified),
+        );
+    }
+
+
+    public function testSigningAndVerifyingPqcXml(): void
+    {
+        $customSignable = CustomSignable::fromXML(self::$xmlRepresentation->documentElement);
+        $factory = new SignatureAlgorithmFactory();
+        $signer = $factory->getAlgorithm(C::SIG_ML_DSA_44, self::$key);
+        $verifier = $factory->getAlgorithm(C::SIG_ML_DSA_44, self::$key);
+        $backend = $this->createMock(SignatureBackend::class);
+        $backend->expects($this->exactly(2))->method('setDigestAlg')->with(C::DIGEST_NONE);
+        $backend->method('sign')->willReturnCallback(
+            static fn(KeyInterface $key, string $data): string => hash('sha256', $data, true),
+        );
+        $backend->method('verify')->willReturnCallback(
+            static fn(KeyInterface $key, string $data, string $signature): bool =>
+                hash_equals(hash('sha256', $data, true), $signature),
+        );
+        $signer->setBackend($backend);
+        $verifier->setBackend($backend);
+
+        $customSignable->sign($signer);
+        $signed = CustomSignable::fromXML($customSignable->toXML());
+        $reference = $signed->getSignature()->getSignedInfo()->getReferences()[0];
+        $this->assertSame(C::DIGEST_SHA256, $reference->getDigestMethod()->getAlgorithm()->getValue());
+        $verified = $signed->verify($verifier);
+        $this->assertInstanceOf(CustomSignable::class, $verified);
+        $this->assertFalse($verified->isSigned());
         $this->assertEquals(
             '<ssp:CustomSignable xmlns:ssp="urn:x-simplesamlphp:namespace">'
             . '<ssp:Chunk>Some</ssp:Chunk></ssp:CustomSignable>',

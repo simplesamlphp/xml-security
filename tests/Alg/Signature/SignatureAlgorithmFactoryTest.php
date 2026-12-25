@@ -75,7 +75,11 @@ final class SignatureAlgorithmFactoryTest extends TestCase
             $algorithm = $factory->getAlgorithm($signature, self::$pkey);
             $this->assertInstanceOf(PQC::class, $algorithm);
             $this->assertSame($signature, $algorithm->getAlgorithmId());
-            $this->assertSame($digest, $algorithm->getDigest());
+            $this->assertSame(C::DIGEST_SHA256, $algorithm->getDigest());
+
+            $backend = $this->createMock(SignatureBackend::class);
+            $backend->expects($this->once())->method('setDigestAlg')->with($digest);
+            $algorithm->setBackend($backend);
         }
     }
 

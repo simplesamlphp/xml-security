@@ -16,9 +16,9 @@ use SimpleSAML\XMLSecurity\Key\KeyInterface;
 interface SignatureAlgorithmInterface extends AlgorithmInterface
 {
     /**
-     * Get the digest used by this signature algorithm.
+     * Get the digest used for XML references with this signature algorithm.
      *
-     * @return string The identifier of the digest algorithm used.
+     * @return string The identifier of the reference digest algorithm.
      */
     public function getDigest(): string;
 
